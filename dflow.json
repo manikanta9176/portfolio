@@ -1,0 +1,19 @@
+{
+  "name": "portfolio",
+  "summary": "Personal portfolio site (Next.js)",
+  "applications": [
+    {
+      "name": "portfolio",
+      "build": {
+        "repo": "https://github.com/manikanta9176/portfolio",
+        "branch": "main"
+      },
+      "port": 3000,
+      "replicas": 1,
+      "route": {
+        "public": true
+      }
+    }
+  ],
+  "services": []
+}
