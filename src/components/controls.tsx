@@ -1,162 +1,145 @@
 "use client";
+import { useEffect, useState } from "react";
+import { home, sunlight, type Forecast, type Climate, type Place } from "@/lib/weather";
 
-import { useEffect, useRef, useState } from "react";
+export const previews = {
+  Live: null,
+  Sunrise: ["dawn", "clear"],
+  Sunny: ["day", "clear"],
+  Sunset: ["sunset", "cloudy"],
+  Night: ["night", "clear"],
+  Rain: ["day", "rain"],
+  Storm: ["night", "storm"],
+  Snow: ["dawn", "snow"],
+  Mist: ["day", "fog"],
+} as const;
+export type Preset = keyof typeof previews;
 
-const hyderabad = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Asia/Kolkata",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
-export function LocalTime() {
-  const [time, setTime] = useState("");
+export function useClimate() {
+  const [place, setPlace] = useState<Place>(home);
+  const [now, setNow] = useState<Date | null>(null);
+  const [reading, setReading] = useState<Forecast | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [preset, setPreset] = useState<Preset>("Live");
+  const [locationNote, setNote] = useState("");
+  const local = place !== home;
   useEffect(() => {
-    const update = () => setTime(hyderabad.format(new Date()));
+    const update = () => setNow(new Date());
     update();
-    const timer = window.setInterval(update, 5000);
-    return () => clearInterval(timer);
-  }, []);
-  return time && <span className="clock">{time} IST</span>;
-}
-
-export function ThemeButton() {
-  const [night, setNight] = useState(false);
-  return (
-    <button
-      className="theme"
-      aria-label="Night mode"
-      aria-pressed={night}
-      title={night ? "Switch to day" : "Switch to night"}
-      onClick={() => {
-        document.documentElement.classList.toggle("night", !night);
-        setNight(!night);
-      }}
-    >
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-        {night ? (
-          <path d="M11 0h2v4h-2zM5 3h2v2H5zM3 5h2v2H3zM17 3h2v2h-2zM19 5h2v2h-2zM0 11h4v2H0zM20 11h4v2h-4zM5 17h2v2H5zM3 19h2v2H3zM17 17h2v2h-2zM19 19h2v2h-2zM11 20h2v4h-2zM9 6h6v2h2v2h1v4h-1v2h-2v2H9v-2H7v-2H6v-4h1V8h2z" />
-        ) : (
-          <path d="M8 2h5v2h-2v2H9v6h2v2h2v2h6v-2h2v-2h2v4h-2v2h-2v2h-3v2H8v-2H5v-2H3v-3H1V9h2V6h2V4h3zm9 0h2v2h2v2h-2v2h-2V6h-2V4h2z" />
-        )}
-      </svg>
-    </button>
-  );
-}
-
-// A quiet four-bar loop. Schedule against the audio clock so each pluck
-// stays in time even when the browser is busy painting the scene.
-function startMusic() {
-  const audio = new AudioContext();
-  const chords = [
-    [50, 57, 61, 66],
-    [45, 52, 59, 64],
-    [47, 54, 57, 62],
-    [43, 50, 57, 59],
-  ];
-  const tune = [78, 81, 76, 73, 76, 71, 69, 73, 74, 78, 81, 83, 78, 76, 74, 69];
-  function note(midi: number, time: number, volume: number) {
-    const osc = audio.createOscillator();
-    const amp = audio.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-    amp.gain.setValueAtTime(0, time);
-    amp.gain.linearRampToValueAtTime(volume, time + 0.04);
-    amp.gain.exponentialRampToValueAtTime(0.0001, time + 2.6);
-    osc.connect(amp).connect(audio.destination);
-    osc.start(time);
-    osc.stop(time + 2.7);
-  }
-  let next = audio.currentTime;
-  let bar = 0;
-  function schedule() {
-    if (next < audio.currentTime) next = audio.currentTime;
-    if (next > audio.currentTime + 0.6) return;
-    chords[bar].forEach((n, i) => note(n, next + i * 0.12, 0.035));
-    [0, 1.2, 1.6, 2.4].forEach((t, i) => note(tune[bar * 4 + i], next + t, 0.026));
-    bar = (bar + 1) % chords.length;
-    next += 3.2;
-  }
-  schedule();
-  const timer = window.setInterval(schedule, 300);
-  return () => {
-    clearInterval(timer);
-    void audio.close();
-  };
-}
-
-export function SoundButton() {
-  const stop = useRef<(() => void) | null>(null);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => () => stop.current?.(), []);
-
-  return (
-    <button
-      className="sound"
-      aria-label="Background music"
-      aria-pressed={playing}
-      onClick={() => {
-        if (stop.current) {
-          stop.current();
-          stop.current = null;
-        } else {
-          stop.current = startMusic();
-        }
-        setPlaying(!!stop.current);
-      }}
-    >
-      <span className="wave" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      Sound {playing ? "on" : "off"}
-    </button>
-  );
-}
-
-export function MobileNav({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const dismiss = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("focusin", dismiss);
+    const id = setInterval(update, 10000);
+    document.addEventListener("visibilitychange", update);
     return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("focusin", dismiss);
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", update);
     };
-  }, [open]);
-
-  return (
-    <div
-      className="mobile-nav"
-      ref={menu}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          setOpen(false);
-          button.current?.focus();
+  }, []);
+  useEffect(() => {
+    let timer: number;
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const res = await fetch("/api/weather?lat=" + place.lat + "&lon=" + place.lon, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!controller.signal.aborted) {
+          setReading(data);
+          setOffline(false);
+          timer = window.setTimeout(refresh, 1800000);
         }
-      }}
-    >
-      <button aria-label="Menu" aria-expanded={open} ref={button} onClick={() => setOpen(!open)}>
-        <svg
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          aria-hidden="true"
-        >
-          <path d={open ? "M4 4l16 16M4 20L20 4" : "M1 8h22M1 16h22"} />
-        </svg>
+      } catch {
+        if (!controller.signal.aborted) {
+          setOffline(true);
+          setReading(null);
+          timer = window.setTimeout(refresh, 300000);
+        }
+      }
+    }
+    refresh();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [place]);
+
+  function select(next: Place) {
+    setReading(null);
+    setOffline(false);
+    setNote("");
+    setPlace(next);
+    setPreset("Live");
+  }
+  function locate() {
+    if (local) return select(home);
+    if (!navigator.geolocation) return setNote("Location unavailable. Using Hyderabad.");
+    setNote("Finding your location…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        select({
+          lat: Number(coords.latitude.toFixed(1)),
+          lon: Number(coords.longitude.toFixed(1)),
+        }),
+      () => setNote("Location unavailable. Using Hyderabad."),
+      { timeout: 10000, maximumAge: 300000 },
+    );
+  }
+  const time = now?.toLocaleTimeString("en-US", {
+    timeZone: local ? undefined : "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const demo = previews[preset];
+  const phase = demo?.[0] ?? (now ? sunlight(now, place) : "day");
+  const sky = demo?.[1] ?? reading?.sky ?? "clear";
+  const speed = demo ? (sky === "storm" ? 9 : 3) : (reading?.wind ?? 2);
+  const dir = !demo && reading && reading.direction < 180 ? -1 : 1;
+  const climate: Climate = {
+    phase,
+    sky,
+    wind: dir * (0.55 + Math.min(10, speed) * 0.16),
+    cloud: demo ? (sky === "clear" ? 0.1 : 0.8) : (reading?.cloud ?? 0.25),
+    intensity: demo ? 1 : Math.min(1.5, 0.45 + (reading?.precipitation ?? 0) * 0.5),
+  };
+  return { climate, time, local, locationNote, locate, reading, offline, preset, setPreset };
+}
+
+export function WeatherControls({ weather }: { weather: ReturnType<typeof useClimate> }) {
+  const { local, locationNote, locate, reading, offline, preset, setPreset, time } = weather;
+  return (
+    <>
+      <h2>Sky settings</h2>
+      <p>
+        {local ? "Your location" : "Hyderabad, India"} · {time} {local ? "" : "IST"}
+      </p>
+      <p>
+        {reading
+          ? `${reading.temperature}°C · ${reading.sky} · ${Math.round(reading.wind * 3.6)} km/h wind`
+          : offline
+            ? "Forecast unavailable. The sky still follows local daylight."
+            : "Checking weather…"}
+      </p>
+      <div className="presets">
+        {(Object.keys(previews) as Preset[]).map((name) => (
+          <button key={name} aria-pressed={preset === name} onClick={() => setPreset(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <p>Live follows local daylight and weather. Choose a scene to preview it.</p>
+      <button
+        className="secondary"
+        onClick={locate}
+        disabled={locationNote === "Finding your location…"}
+      >
+        {local ? "Use Hyderabad" : "Use my location"}
       </button>
-      {open && <div onClick={() => setOpen(false)}>{children}</div>}
-    </div>
+      <p role="status">{locationNote}</p>
+      <small>
+        Your coordinates are rounded to 0.1° before requesting a forecast. The choice lasts until
+        you reload. Weather adapted from <a href="https://www.met.no/en">MET Norway</a> under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </small>
+    </>
   );
 }
