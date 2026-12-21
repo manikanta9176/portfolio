@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { portfolioMode } from "@/lib/mode";
+import Professional from "@/components/professional";
 import Portfolio from "@/editions/portfolio";
 import { featured, projects, siteConfig as me, timeline } from "@/lib/profile";
 import Image from "next/image";
@@ -98,6 +99,8 @@ function Contact({ islands }: { islands: boolean }) {
 export default async function Home() {
   await connection();
   const mode = portfolioMode(process.env.PORTFOLIO_MODE);
+  if (mode === "professional") return <Professional />;
+
   const islands = mode === "islands";
   return (
     <Portfolio

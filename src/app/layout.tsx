@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { portrait, professionalSummary } from "@/lib/career";
 import { portfolioMode } from "@/lib/mode";
 import type { Metadata } from "next";
 import { siteConfig as me } from "@/lib/profile";
@@ -10,20 +11,29 @@ const title = `${me.name} — ${me.role}`;
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const mode = portfolioMode(process.env.PORTFOLIO_MODE);
-  const image = mode === "islands" ? "/art/preview.jpg" : "/art/" + mode + ".webp";
+  const professional = mode === "professional";
+  const image = {
+    professional: portrait,
+    islands: "/art/preview.jpg",
+    train: "/art/train.webp",
+    computer: "/art/computer.webp",
+    apartment: "/art/apartment.webp",
+    day: "/art/day.webp",
+  }[mode];
+  const description = professional ? professionalSummary : me.description;
   return {
     metadataBase: new URL(me.url),
     title,
-    description: me.description,
+    description,
     alternates: { canonical: me.url },
     openGraph: {
       type: "website",
       title,
-      description: me.description,
+      description,
       url: me.url,
       images: [{ url: image, alt: title }],
     },
-    twitter: { card: "summary_large_image", title, images: [image] },
+    twitter: { card: professional ? "summary" : "summary_large_image", title, images: [image] },
   };
 }
 

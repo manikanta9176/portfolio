@@ -20,6 +20,8 @@ export type Interface = {
   speaking: boolean;
 };
 
+type SceneMode = Exclude<Mode, "professional">;
+
 const Islands = dynamic(() => import("@/components/world"));
 const editions = {
   train: dynamic(() => import("./train")),
@@ -28,12 +30,12 @@ const editions = {
   day: dynamic(() => import("./day")),
 };
 
-export default function Portfolio({ mode, ...pages }: Pages & { mode: Mode }) {
+export default function Portfolio({ mode, ...pages }: Pages & { mode: SceneMode }) {
   if (mode === "islands") return <Islands {...pages} />;
   return <Experience mode={mode} {...pages} />;
 }
 
-function Experience({ mode, ...pages }: Pages & { mode: Exclude<Mode, "islands"> }) {
+function Experience({ mode, ...pages }: Pages & { mode: Exclude<SceneMode, "islands"> }) {
   const Scene = editions[mode];
   const [panel, setPanel] = useState<Panel | null>(null);
   const [enabled, setEnabled] = useState(false);

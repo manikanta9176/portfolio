@@ -1,13 +1,14 @@
 # Manikanta Potnuru
 
-![My floating studio above Hyderabad](public/art/preview.jpg)
+The default portfolio presents my work, experience and skills. The printable résumé is at `/resume`.
 
 ## Choosing a portfolio
 
-One Next.js build serves five experiences. Set `PORTFOLIO_MODE` in `.env.local` at the project root or in your host’s environment settings. Restart the server after a change. On managed hosts, redeploy for the new setting to take effect. The server reads the value at request time, so you can reuse a production build.
+One Next.js build serves six designs. Set `PORTFOLIO_MODE` in `.env.local` at the project root or in your host’s environment settings. Restart the server after a change. On managed hosts, redeploy for the new setting to take effect. The server reads the value at request time, so you can reuse a production build.
 
 | PORTFOLIO_MODE | Experience | Controls |
 | --- | --- | --- |
+| `professional` | Professional portfolio | Browse selected work, experience and technical skills. Open the résumé to print or save as PDF. |
 | `islands` | Flying Islands | Scroll, swipe or use the arrow keys. Collect four stars for fireworks. |
 | `train` | The Last Train Home | Board the train, choose a stop, drag the view, pull the brake or open the window. |
 | `computer` | Inside My Computer | Launch the drone. Use the arrows to travel between memory, projects and contact. Drag to look around. |
@@ -17,10 +18,10 @@ One Next.js build serves five experiences. Set `PORTFOLIO_MODE` in `.env.local` 
 For example, add this line to `.env.local` before starting the dev server.
 
 ```dotenv
-PORTFOLIO_MODE=train
+PORTFOLIO_MODE=professional
 ```
 
-The default is `islands`. Whitespace and case are ignored. Missing, empty or unknown values also load the islands. [The example environment file](.env.example) lists all values.
+The default is `professional`. Whitespace and case are ignored. Missing, empty or unknown values also load the professional portfolio. [The example environment file](.env.example) lists all values.
 
 The four new modes have a Menu with projects, story and contact details. Visitors can reach those sections without solving a puzzle. The computer, apartment and film use WebGL 2. If unavailable, they show stills with working navigation. The film follows its own morning-to-night timeline. The other scenes use local light or weather effects.
 
@@ -42,7 +43,7 @@ pnpm lint
 pnpm exec tsc --noEmit
 node --experimental-strip-types --test tests/*.test.mjs
 pnpm build
-PORTFOLIO_MODE=train pnpm start
+PORTFOLIO_MODE=professional pnpm start
 ```
 
 ## How it works
