@@ -1,0 +1,148 @@
+.apartment {
+  background: radial-gradient(ellipse at 58% 37%, #ffe6b8, #eab995 62%, #ce8f75);
+  color: #451f26;
+}
+.apartment .toolbar {
+  background: none;
+}
+.apartment .switches button,
+.apartment .minor {
+  background: #fff3d5;
+  color: #49231e;
+  box-shadow: 0 3px #57271b1a;
+  border: none;
+}
+.room-title {
+  position: absolute;
+  top: 18%;
+  left: 5%;
+  pointer-events: none;
+}
+.room-title h1 {
+  font-size: min(5.3vw, 9vh);
+  line-height: 0.96;
+  color: #4b2220;
+}
+.room-title p {
+  max-width: 20ch;
+  font-weight: 650;
+  font-size: 15px;
+  margin-top: 16px;
+}
+.ed .room {
+  inset: 7% 0 8%;
+  cursor: grab;
+}
+.room:after {
+  position: absolute;
+  inset: 68% 13% 5% 30%;
+  border-radius: 100%;
+  background: #6d231b4a;
+  filter: blur(40px);
+  content: "";
+  z-index: -1;
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -112%);
+  font-size: 14px;
+  padding: 7px 14px;
+  background: #fff6dc;
+  box-shadow: 0 5px 12px #31051542;
+  border-radius: 22px;
+  font-weight: 750;
+  transition: background 0.15s;
+}
+.pin:after {
+  content: "";
+  background: inherit;
+  width: 11px;
+  height: 11px;
+  position: absolute;
+  bottom: -4px;
+  transform: rotate(45deg);
+}
+.pin:hover {
+  background: #ffbe65;
+}
+.furniture {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  justify-content: center;
+  width: 100%;
+  padding-inline: 10px;
+}
+.room.no-gl {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 12px;
+  background: center / contain no-repeat url(/art/apartment.webp);
+}
+.no-gl .pin {
+  position: relative;
+  transform: none;
+  align-self: center;
+}
+@media (max-aspect-ratio: 1/1) {
+  .ed .room {
+    inset: 18% 0 14%;
+  }
+  .room-title {
+    left: 0;
+    top: 12%;
+    text-align: center;
+    width: 100%;
+  }
+  .room-title h1 {
+    font-size: min(10vw, 6vh);
+  }
+  .room-title p {
+    margin: 8px auto;
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .room-title br {
+    display: none;
+  }
+  .room-title h1 {
+    word-spacing: 0.07em;
+  }
+  .room-title h1:before {
+    content: none;
+  }
+  .pin {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .furniture .minor {
+    padding: 9px 12px;
+  }
+}
+@media (max-height: 540px) {
+  .room-title {
+    top: 22%;
+  }
+  .room-title p {
+    font-size: 12px;
+  }
+  .furniture {
+    bottom: 2%;
+  }
+}
+.room.no-gl {
+  background-size: cover;
+  background-position: 60% center;
+  align-content: flex-end;
+  padding: 0 8% 8vh;
+}
+.no-gl .pin:after {
+  display: none;
+}
+@media (orientation: portrait) {
+  .room.no-gl {
+    background-size: auto min(94vw, 49vh);
+    padding-bottom: 1vh;
+  }
+}

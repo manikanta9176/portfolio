@@ -1,11 +1,13 @@
-import World from "@/components/world";
+import { connection } from "next/server";
+import { portfolioMode } from "@/lib/mode";
+import Portfolio from "@/editions/portfolio";
 import { featured, projects, siteConfig as me, timeline } from "@/lib/profile";
 import Image from "next/image";
 
-function Projects() {
+function Projects({ islands }: { islands: boolean }) {
   return (
     <>
-      <h2>Project arcade</h2>
+      <h2>{islands ? "Project arcade" : "Projects"}</h2>
       <div className="showcase">
         {featured.map((p) => (
           <article key={p.repo}>
@@ -77,10 +79,10 @@ function Story() {
   );
 }
 
-function Contact() {
+function Contact({ islands }: { islands: boolean }) {
   return (
     <>
-      <h2>Air mail</h2>
+      <h2>{islands ? "Air mail" : "Get in touch"}</h2>
       <p>Have a project in mind or a question about my work?</p>
       <a className="email" href={"mailto:" + me.email}>
         {me.email} ↗
@@ -93,6 +95,16 @@ function Contact() {
   );
 }
 
-export default function Home() {
-  return <World work={<Projects />} about={<Story />} contact={<Contact />} />;
+export default async function Home() {
+  await connection();
+  const mode = portfolioMode(process.env.PORTFOLIO_MODE);
+  const islands = mode === "islands";
+  return (
+    <Portfolio
+      mode={mode}
+      work={<Projects islands={islands} />}
+      about={<Story />}
+      contact={<Contact islands={islands} />}
+    />
+  );
 }

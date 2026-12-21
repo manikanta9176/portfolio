@@ -34,3 +34,27 @@ The three loops use two-second equal-power crossfades. All four excerpts were lo
 | rain.mp3 | 20 | -22.26 | -4.53 |
 | night.mp3 | 20 | -22.36 | -7.30 |
 | thunder.mp3 | 12.5 | -22.26 | -5.72 |
+
+## Train and computer recordings
+
+The four recordings on Freesound were individually verified as [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) on December 21, 2026. The following edits use the high-quality Ogg previews.
+
+- `rail.mp3` uses [Train, riding, interior, horn, rumble, VIA rail, Ontario, 10.mp3](https://freesound.org/people/TRP/sounds/576962/) by TRP. A horn-free section from 18 to 34 seconds was filtered to soften wheel squeaks and low-frequency noise.
+- `brake.mp3` uses [Depressurization of the brakes of a train.mp3](https://freesound.org/people/Oscar%20de%20%C3%81vila/sounds/140036/) by Oscar de Ávila. The air release was trimmed to 0.12–2.77 seconds, softened with EQ and faded out.
+- `fan.mp3` uses [Computer fans running (WAV)](https://freesound.org/people/Robert9157/sounds/738782/) by Robert9157. The excerpt from 4 to 20 seconds was filtered to reduce rumble and hiss.
+- `keys.mp3` uses [Keyboard typing sounds: modded Omnikey 101](https://freesound.org/people/zrrion/sounds/685984/) by zrrion. A burst of keystrokes from 0.06 to 2.41 seconds was filtered and faded at both ends.
+
+Both 14-second loops use a two-second equal-power crossfade. In the decoded MP3s, the sample differences across their seams were below the 24th percentile of differences within each channel. All four recordings passed the license and decoding checks.
+
+| File | Decoded seconds | Integrated LUFS | True peak (dBTP) |
+| --- | ---: | ---: | ---: |
+| rail.mp3 | 14 | −21.95 | −7.95 |
+| brake.mp3 | 2.65 | −22.05 | −10.58 |
+| fan.mp3 | 14 | −21.80 | −8.21 |
+| keys.mp3 | 2.35 | −22.49 | −5.70 |
+
+## Apartment turntable
+
+`record.mp3` uses [Acoustic Guitar Fingering in D at 80bpm loopable](https://freesound.org/people/ceottaki/sounds/615550/) by ceottaki. The performer recorded a Yamaha CG-100A acoustic guitar. The source page listed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) on December 21, 2026.
+
+The high-quality Ogg preview was converted to mono, high-pass filtered at 53 Hz, joined with a 9 ms equal-power crossfade, and normalized. The 48 kHz MP3 plays for 20.964 seconds at −22.09 LUFS and −5.82 dBTP. The source passed the license and decoding audit. The decoded loop was checked by ear and its boundary sample difference fell at the 30th percentile of adjacent differences.

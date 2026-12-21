@@ -2,9 +2,29 @@
 
 ![My floating studio above Hyderabad](public/art/preview.jpg)
 
-Fly between four islands to see my projects, career and contact information. Scroll, swipe sideways or press the left and right arrow keys. Select an island to open it. Collect a star on each island for fireworks. The portfolio stays accessible regardless of game progress.
+## Choosing a portfolio
 
-The speaker enables recorded ambience. The pause button or P stops motion. The site also follows the device’s reduced-motion preference. Tap the weather to preview other skies and choose Live to return. Press Escape to close a panel.
+One Next.js build serves five experiences. Set `PORTFOLIO_MODE` in `.env.local` at the project root or in your host’s environment settings. Restart the server after a change. On managed hosts, redeploy for the new setting to take effect. The server reads the value at request time, so you can reuse a production build.
+
+| PORTFOLIO_MODE | Experience | Controls |
+| --- | --- | --- |
+| `islands` | Flying Islands | Scroll, swipe or use the arrow keys. Collect four stars for fireworks. |
+| `train` | The Last Train Home | Board the train, choose a stop, drag the view, pull the brake or open the window. |
+| `computer` | Inside My Computer | Launch the drone. Use the arrows to travel between memory, projects and contact. Drag to look around. |
+| `apartment` | Mani’s Apartment | Rotate the room, change the lamp or play music. The desk, notebook, console and mailbox open different activities. |
+| `day` | A Day in My Life | Play an interactive short, change the camera angle, solve a time zone puzzle and choose how to spend the evening. |
+
+For example, add this line to `.env.local` before starting the dev server.
+
+```dotenv
+PORTFOLIO_MODE=train
+```
+
+The default is `islands`. Whitespace and case are ignored. Missing, empty or unknown values also load the islands. [The example environment file](.env.example) lists all values.
+
+The four new modes have a Menu with projects, story and contact details. Visitors can reach those sections without solving a puzzle. The computer, apartment and film use WebGL 2. If unavailable, they show stills with working navigation. The film follows its own morning-to-night timeline. The other scenes use local light or weather effects.
+
+Sound starts on request. Train announcements use the browser’s speech synthesis when available. The apartment music has its own play button. Pause stops motion, and the site honors the device’s reduced-motion preference. Open the weather control to try a preset and choose Live to return. Press Escape to close any panel.
 
 ## Running locally
 
@@ -20,13 +40,14 @@ Open [localhost:3000](http://localhost:3000). For production checks, run the fol
 ```sh
 pnpm lint
 pnpm exec tsc --noEmit
-node --experimental-strip-types --test tests/weather.test.mjs
+node --experimental-strip-types --test tests/*.test.mjs
 pnpm build
-pnpm start
+PORTFOLIO_MODE=train pnpm start
 ```
 
 ## How it works
 
+- [Mode selection](src/lib/mode.ts) chooses an [experience](src/editions/portfolio.tsx). Each scene loads separately and shares the same profile and portfolio panels.
 - [Profile](src/lib/profile.ts) holds my timeline and personal GitHub projects. [Page](src/app/page.tsx) renders the portfolio content server-side.
 - [World](src/components/world.tsx) manages travel, keyboard and touch input, accessible dialogs and the star hunt. Only the collected island numbers are saved locally.
 - [Scene](src/components/scene.tsx) draws layered [weather and birds](src/lib/sky.ts) and [island details](src/lib/island.ts) with Canvas 2D. The artwork in public/art combines original generated islands with screenshots from my projects.

@@ -1,8 +1,8 @@
 import type { Climate } from "@/lib/weather";
 
-const loops = ["wind", "night", "stream", "rain"] as const;
+const loops = ["wind", "night", "stream", "rain", "fan", "rail"] as const;
 type Layer = (typeof loops)[number];
-type Cue = "chime" | "birds" | "click" | "thunder";
+type Cue = "chime" | "birds" | "click" | "thunder" | "brake" | "keys";
 type Mix = Record<Layer, number>;
 
 // Load and decode recordings only after the listener opts in.
@@ -12,7 +12,7 @@ export class Soundscape {
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private levels = new Map<Layer, GainNode>();
   private calls = new Map<"birds" | "thunder", GainNode>();
-  private mix: Mix = { wind: 0, night: 0, stream: 0, rain: 0 };
+  private mix: Mix = { wind: 0, night: 0, stream: 0, rain: 0, rail: 0, fan: 0 };
   private enabled = false;
   private hidden = false;
   private generation = 0;
@@ -58,7 +58,7 @@ export class Soundscape {
     }
   }
 
-  setMix(climate: Climate, studio: boolean, reading: boolean) {
+  setMix(climate: Climate, studio: boolean, reading: boolean, rail = 0, fan = 0) {
     const { sky, phase, wind, intensity } = climate;
     const wet = sky === "rain" || sky === "storm";
     if (wet || phase === "night" || sky === "snow")
@@ -67,6 +67,8 @@ export class Soundscape {
       this.calls.get("thunder")?.gain.setTargetAtTime(0, this.context.currentTime, 0.3);
     const level = reading ? 0.38 : 1;
     this.mix = {
+      rail: rail * level,
+      fan: fan * level,
       wind: (0.09 + Math.abs(wind) * 0.1) * level,
       night: phase === "night" && !wet ? 0.21 * level : 0,
       stream: studio && !wet ? 0.21 * level : 0,
@@ -104,7 +106,14 @@ export class Soundscape {
       const gain = this.context.createGain();
       const position = this.context.createStereoPanner();
       position.pan.value = Math.max(-1, Math.min(1, pan));
-      gain.gain.value = { click: 0.3, chime: 0.62, birds: 0.52, thunder: 0.58 }[id];
+      gain.gain.value = {
+        click: 0.3,
+        chime: 0.62,
+        birds: 0.52,
+        brake: 0.44,
+        keys: 0.5,
+        thunder: 0.58,
+      }[id];
       if (id === "birds" || id === "thunder") {
         this.calls.get(id)?.gain.setTargetAtTime(0, this.context.currentTime, 0.1);
         this.calls.set(id, gain);

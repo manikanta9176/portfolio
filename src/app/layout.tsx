@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+import { portfolioMode } from "@/lib/mode";
 import type { Metadata } from "next";
 import { siteConfig as me } from "@/lib/profile";
 import "@fontsource-variable/dm-sans/wght.css";
@@ -5,20 +7,25 @@ import "@fontsource/jersey-10/latin-400.css";
 import "./globals.css";
 
 const title = `${me.name} — ${me.role}`;
-export const metadata: Metadata = {
-  metadataBase: new URL(me.url),
-  title,
-  description: me.description,
-  alternates: { canonical: me.url },
-  openGraph: {
-    type: "website",
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const mode = portfolioMode(process.env.PORTFOLIO_MODE);
+  const image = mode === "islands" ? "/art/preview.jpg" : "/art/" + mode + ".webp";
+  return {
+    metadataBase: new URL(me.url),
     title,
     description: me.description,
-    url: me.url,
-    images: [{ url: "/art/preview.jpg", width: 1200, height: 630, alt: title }],
-  },
-  twitter: { card: "summary_large_image", title, images: ["/art/preview.jpg"] },
-};
+    alternates: { canonical: me.url },
+    openGraph: {
+      type: "website",
+      title,
+      description: me.description,
+      url: me.url,
+      images: [{ url: image, alt: title }],
+    },
+    twitter: { card: "summary_large_image", title, images: [image] },
+  };
+}
 
 const profile = {
   "@context": "https://schema.org",
