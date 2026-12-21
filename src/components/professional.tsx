@@ -83,15 +83,6 @@ export default function Professional() {
       <main id="main">
         <section className={styles.hero} aria-labelledby="name">
           <div className={`${styles.wrap} ${styles.heroInner}`}>
-            <div className={styles.heroArt} aria-hidden="true">
-              <Image
-                src="/art/engineering-studio.webp"
-                alt=""
-                fill
-                fetchPriority="high"
-                unoptimized
-              />
-            </div>
             <div className={styles.heroCopy}>
               <p className={styles.role}>{siteConfig.role}</p>
               <h1 id="name">
@@ -106,6 +97,15 @@ export default function Professional() {
                   View résumé <span aria-hidden="true">↗</span>
                 </Link>
               </div>
+            </div>
+            <div className={styles.heroArt} aria-hidden="true">
+              <Image
+                src="/art/engineering-studio.webp"
+                alt=""
+                fill
+                sizes="(max-width: 760px) 93vw, (max-width: 1350px) 49vw, 660px"
+                fetchPriority="high"
+              />
             </div>
             <div className={styles.heroMeta}>
               <div className={styles.location}>
@@ -175,15 +175,23 @@ export default function Professional() {
           <div className={styles.projects}>
             {otherProjects.map((project) => (
               <article className={styles.project} key={project.name}>
-                <div className={styles.screenshot}>
+                <a
+                  className={styles.screenshot}
+                  href={project.demo ?? `${siteConfig.github}/${project.repo}`}
+                  aria-label={
+                    project.demo
+                      ? `Preview ${project.name} live`
+                      : `View ${project.name} source code`
+                  }
+                >
                   <Image
                     src={`/art/${project.image}.webp`}
                     alt={project.alt}
                     width={1120}
                     height={760}
-                    sizes="(max-width: 610px) 92vw, (max-width: 960px) 44vw, 360px"
+                    sizes="(max-width: 560px) 92vw, (max-width: 960px) 45vw, 380px"
                   />
-                </div>
+                </a>
                 <div className={styles.projectBody}>
                   <p className={styles.category}>{project.category}</p>
                   <h3>{project.name}</h3>

@@ -116,35 +116,34 @@
   overflow: hidden;
 }
 .heroInner {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: 585px;
+  grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+  grid-template-areas:
+    "intro art"
+    "meta meta";
+  column-gap: clamp(20px, 5vw, 76px);
+  align-items: center;
 }
 .heroArt {
-  position: absolute;
-  z-index: -1;
-  inset: 0 min(-56px, (1248px - 100vw) / 2) 54px 29%;
-  pointer-events: none;
+  grid-area: art;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1.38;
+  margin-block: 36px;
+  border: 1px solid #96c6b344;
+  border-radius: 14px;
+  background: #11272d;
+  box-shadow: 0 22px 62px #030b0e52;
+  overflow: hidden;
 }
 .heroArt img {
   object-fit: cover;
-  object-position: center;
-}
-.heroArt::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, var(--dark) 0%, #0c1b21eb 10%, #0c1b2140 31%, transparent 52%),
-    linear-gradient(0deg, var(--dark) 0%, transparent 29%),
-    linear-gradient(180deg, #0c1b21ba 0%, transparent 22%);
+  object-position: 63% center;
 }
 .heroCopy {
-  max-width: 622px;
-  align-self: center;
-  padding-block: 55px 48px;
+  grid-area: intro;
+  min-width: 0;
+  padding-block: clamp(44px, 5.3vw, 82px);
 }
 .role {
   color: var(--mint);
@@ -154,7 +153,7 @@
   margin-bottom: 17px;
 }
 .hero h1 {
-  font-size: clamp(70px, 8.4vw, 129px);
+  font-size: clamp(56px, 7.6vw, 113px);
   font-weight: 680;
   letter-spacing: -0.085em;
   line-height: 0.85;
@@ -196,9 +195,6 @@
   font-size: 14px;
   font-weight: 740;
   text-decoration: none;
-  transition:
-    background 160ms,
-    border-color 160ms;
 }
 .primary {
   color: var(--dark);
@@ -217,7 +213,8 @@
   border-color: var(--mint);
 }
 .heroMeta {
-  min-height: 70px;
+  grid-area: meta;
+  min-height: 66px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -276,7 +273,7 @@
 
 .feature {
   display: grid;
-  grid-template-columns: 0.73fr 1.27fr;
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
   border: 1px solid #cedad1;
   border-radius: 13px;
   overflow: hidden;
@@ -333,8 +330,9 @@
   display: grid;
   place-items: center;
   padding: clamp(16px, 4vw, 51px) clamp(18px, 3vw, 37px);
-  background: radial-gradient(ellipse at 20% 80%, #7aa892, #274c49 70%);
+  background: radial-gradient(ellipse at 15% 85%, #6f9f89, #244943 72%);
   text-decoration: none;
+  overflow: hidden;
 }
 .featurePreview:focus-visible {
   outline-offset: -6px;
@@ -389,7 +387,8 @@
   flex-direction: column;
 }
 .screenshot {
-  aspect-ratio: 1.97;
+  display: block;
+  aspect-ratio: 1.8;
   padding: 16px 17px 0;
   overflow: hidden;
   background: #ede7dc;
@@ -399,6 +398,9 @@
 }
 .project:nth-child(3) .screenshot {
   background: #e6e8f0;
+}
+.screenshot:focus-visible {
+  outline-offset: -5px;
 }
 .screenshot img {
   width: 100%;
@@ -543,12 +545,11 @@
   .wrap {
     width: calc(100% - 64px);
   }
-  .heroArt {
-    right: -32px;
-    left: 28%;
-  }
   .heroInner {
-    min-height: 515px;
+    column-gap: 24px;
+  }
+  .heroArt {
+    aspect-ratio: 1.18;
   }
   .career {
     gap: 23px;
@@ -576,23 +577,27 @@
     gap: 5px;
   }
   .heroInner {
-    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "art" "meta";
   }
   .heroCopy {
-    padding-block: 48px 28px;
+    padding-block: 35px 23px;
   }
   .heroArt {
-    inset: 20px -21px 62px 20%;
-    opacity: 0.73;
+    margin-block: 0 16px;
+    aspect-ratio: 2.55;
+    border-radius: 10px;
+    box-shadow: none;
   }
-  .heroArt::after {
-    background:
-      linear-gradient(90deg, var(--dark), #0c1b21a0 35%, transparent 80%),
-      linear-gradient(0deg, var(--dark), transparent 44%, #0c1b2152);
+  .heroArt img {
+    object-position: 62% 49%;
   }
   .hero h1 {
-    font-size: clamp(57px, 12vw, 93px);
-    margin-bottom: 20px;
+    font-size: clamp(49px, 9.5vw, 76px);
+    margin-bottom: 16px;
+  }
+  .hero h1 span {
+    display: inline;
   }
   .heroMeta {
     min-height: 62px;
@@ -626,6 +631,27 @@
     padding-block: 39px;
   }
 }
+@media (min-width: 561px) and (max-width: 760px) {
+  .project:first-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .project:first-child .screenshot {
+    aspect-ratio: auto;
+    min-height: 100%;
+    padding-bottom: 15px;
+  }
+  .project:first-child .screenshot img {
+    border-radius: 5px;
+  }
+}
+@media (max-width: 560px) {
+  .projects {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
 @media (max-width: 490px) {
   .headerInner {
     min-height: 0;
@@ -645,17 +671,24 @@
     min-height: 39px;
   }
   .hero h1 {
-    font-size: clamp(52px, 13vw, 63px);
+    font-size: clamp(38px, 10vw, 49px);
+    line-height: 0.96;
   }
-  .heroArt {
-    inset: 0 -21px 66px 10%;
-    opacity: 0.49;
-  }
-  .heroArt img {
-    object-position: 58% 35%;
+  .role {
+    margin-bottom: 12px;
   }
   .intro {
-    line-height: 1.5;
+    line-height: 1.54;
+  }
+  .heroArt {
+    aspect-ratio: 2.22;
+  }
+  .featurePreview {
+    padding: 16px;
+  }
+  .sectionHeading {
+    align-items: flex-start;
+    margin-bottom: 19px;
   }
   .heroMeta {
     flex-wrap: wrap;
@@ -669,10 +702,6 @@
   .socials a span {
     display: none;
   }
-  .projects {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
   .job {
     grid-template-columns: 1fr;
     gap: 7px;
@@ -681,9 +710,66 @@
     width: 100%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+/* A short entrance and small, local feedback keep reading and navigation steady. */
+@media (prefers-reduced-motion: no-preference) {
+  .heroArt img {
+    animation: settleArt 850ms cubic-bezier(0.18, 0.7, 0.25, 1) both;
+  }
+  .heroCopy > :is(.role, h1, .intro, .actions) {
+    animation: introduce 460ms cubic-bezier(0.18, 0.7, 0.25, 1) both;
+  }
+  .hero h1 {
+    animation-delay: 35ms;
+  }
+  .hero .intro {
+    animation-delay: 80ms;
+  }
+  .hero .actions {
+    animation-delay: 115ms;
+  }
   .primary,
   .secondary {
-    transition: none;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  :is(.featurePreview, .screenshot) img {
+    transition: scale 260ms cubic-bezier(0.2, 0.65, 0.35, 1);
+  }
+  .featurePreview:focus-visible img,
+  .screenshot:focus-visible img {
+    scale: 1.025;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.featurePreview, .screenshot):hover img {
+      scale: 1.025;
+    }
+  }
+  @supports (animation-timeline: view()) and (animation-range: entry 0% cover 28%) {
+    :is(.feature, .project) {
+      animation: introduce linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+@keyframes introduce {
+  from {
+    opacity: 0.7;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
+@keyframes settleArt {
+  from {
+    opacity: 0.72;
+    scale: 1.04;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
   }
 }
