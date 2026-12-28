@@ -6,29 +6,24 @@ const fract = (x: number) => x - floor(x);
 const rand = (i: number) => fract(sin(i * 4.154 + 17) * 43381);
 type Context = CanvasRenderingContext2D;
 
-// Draw irregular, scalloped cumulus sprites once. The camera and wind move
-// the three depth planes independently.
+// Cache soft cloud banks, then move them at different depths in the wind.
 export function clouds() {
-  return Array.from({ length: 6 }, (_, i) => {
+  return Array.from({ length: 5 }, (_, i) => {
     const canvas = document.createElement("canvas");
-    canvas.width = 132;
-    canvas.height = 42;
+    canvas.width = 480;
+    canvas.height = 160;
     const c = canvas.getContext("2d")!;
-    for (let j = 0; j < 28; j++) {
-      const x = 10 + rand(j + 37 * i) * 110;
-      const r = Math.round((1 - Math.abs(x - 66) / 80) * (10 + rand(j + i * 51) * 10));
-      const y = 38 - r;
-      for (let dx = -r; dx <= r; dx++) {
-        const height = Math.round(Math.sqrt(r * r - dx * dx));
-        c.fillStyle = "#fffef3";
-        c.fillRect(floor(x + dx), y - height, 1, 2 * height);
-        c.fillStyle = "#deeaff";
-        c.fillRect(floor(x + dx), y + floor(height * 0.4), 1, Math.ceil(height * 0.6));
-      }
+    for (let j = 0; j < 85; j++) {
+      const x = 66 + rand(j + i * 83) * 348;
+      const r = 15 + rand(j + 53 * i) * 48 * (1 - Math.abs(x - 240) / 245);
+      const y = 127 - r * (0.55 + rand(j * 3) * 0.7);
+      const puff = c.createRadialGradient(x, y, 0, x, y, r);
+      puff.addColorStop(0, "#fffdf658");
+      puff.addColorStop(0.5, "#fffaf328");
+      puff.addColorStop(1, "#fffffd00");
+      c.fillStyle = puff;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    c.fillStyle = "#fdfdff";
-    c.fillRect(0, 37, 132, 2);
-    c.fillRect(18, 41, 57, 1);
     return canvas;
   });
 }
@@ -37,16 +32,20 @@ function bird(c: Context, x: number, y: number, scale: number, beat: number) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
-  const flap = Math.round(sin(beat) * 4);
-  c.fillRect(-2, 0, 5, 2);
-  c.fillRect(-3, 1, 2, 1);
-  c.fillRect(2, -1, 2, 2);
+  const flap = sin(beat) * 5;
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      const h = Math.round((i / 6) ** 0.8 * flap - Math.sin((i / 6) * PI) * 1.8);
-      c.fillRect(i * side, h, side * 1.2, i < 4 ? 2.4 : 1.7);
-    }
+    c.save();
+    c.scale(side, 1);
+    c.beginPath();
+    c.moveTo(0, 1);
+    c.quadraticCurveTo(3, flap - 3, 9, flap);
+    c.quadraticCurveTo(5, flap - 3, 0, -1);
+    c.fill();
+    c.restore();
   }
+  c.beginPath();
+  c.ellipse(0, 0, 1.35, 1.95, 0, 0, PI * 2);
+  c.fill();
   c.restore();
 }
 
@@ -71,7 +70,7 @@ export function makeSky() {
     const night = phase === "night";
     const wet = sky === "rain" || sky === "storm";
     drift += wind * dt * (1 + 0.26 * sin(1.7 * t));
-    if (night) {
+    if (night && !wet) {
       for (let i = 1; i < 125; i++) {
         c.globalAlpha = (0.5 + 0.4 * sin(t * 1.5 + i * 42)) * (1 - cloud * 0.5);
         c.fillStyle = i % 3 === 0 ? "#fff2ac" : "#eef6ff";
@@ -91,51 +90,44 @@ export function makeSky() {
       }
     }
     c.globalAlpha = 1;
-    const radius = Math.min(w * 0.04, h * 0.055);
-    const x = w * (w < h ? 0.894 : 0.49) + offset * 0.15,
-      y = h * (w < h ? 0.128 : 0.128);
-    const sun = c.createRadialGradient(x, y, 0, x, y, 3 * radius);
-    sun.addColorStop(0, night ? "#e5eeffbf" : "#ffe893aa");
-    sun.addColorStop(1, night ? "#e5eeff00" : "#ffe89300");
-    c.globalAlpha = wet ? 0.06 : 1 - cloud * 0.45;
-    c.fillStyle = sun;
-    c.fillRect(x - 3 * radius, y - 3 * radius, 6 * radius, 6 * radius);
-    c.fillStyle = night ? "#fffad6" : "#ffffd9";
-    for (let j = -15; j < 15; j++) {
-      const a = Math.sqrt(225 - j * j);
-      const b = night ? Math.min(a, 6 - Math.sqrt(Math.max(0, 196 - (j + 5) ** 2))) : a;
-      c.fillRect(
-        Math.round(x - (a * radius) / 15),
-        Math.round(y + (j * radius) / 15),
-        Math.max(0, Math.round(((a + b) * radius) / 15)),
-        Math.round(y + ((j + 1) * radius) / 15) - Math.round(y + (j * radius) / 15),
-      );
+    if (night && !wet) {
+      const x = w * (w <= h ? 0.085 : 0.446) + offset * 0.1,
+        y = h * (w <= h ? 0.475 : 0.148);
+      const r = Math.min(w * 0.037, h * 0.031);
+      const halo = c.createRadialGradient(x, y, r, x, y, r * 5);
+      halo.addColorStop(0, "#fffeeb59");
+      halo.addColorStop(1, "#fffeeb00");
+      c.fillStyle = halo;
+      c.fillRect(x - 5 * r, y - 5 * r, 10 * r, 10 * r);
+      c.fillStyle = "#fffae2";
+      c.beginPath();
+      c.arc(x, y, r, 0, 2 * PI);
+      c.fill();
     }
-    c.imageSmoothingEnabled = false;
     for (let i = 0; i < 6 + Math.round(cloud * 7); i++) {
       const depth = 0.45 + (i % 3) * 0.33;
       const size = Math.min(w, h) * (0.26 + rand(i) * 0.22) * depth;
       const cx =
         fract(i * 0.381 + drift * depth * 0.016 + (offset * depth) / w) * (w + 2 * size) - size;
       const cy = h * (0.08 + rand(i + 21) * 0.64);
-      c.globalAlpha = (night ? 0.19 : wet ? 0.33 : 0.55) * depth;
+      c.globalAlpha = (night ? 0.1 : wet ? 0.29 : 0.44) * depth;
       c.drawImage(tiles[i % tiles.length], cx, cy, size, size * 0.31);
     }
     c.globalAlpha = 1;
     if (!wet && !night && sky !== "snow") {
       const travel = fract(0.45 + t / 24);
       const px = wind > 0 ? travel : 1 - travel;
-      const scale = Math.max(1, Math.min(w / 570, 2.1));
+      const scale = Math.max(0.85, Math.min(w / 640, 1.75));
       c.fillStyle = "#222942";
       for (let i = 0; i < 5; i++) {
         const bx = w * (px * 1.35 - 0.15) - Math.sign(wind) * i * 22 * scale;
         const by =
           h *
-            (w < h
-              ? 0.109 + 0.01 * sin(t * 0.49) + rand(i + 50) * 0.022
-              : 0.166 + 0.028 * sin(t * 0.49) + rand(i + 50) * 0.044) +
+            (w <= h
+              ? 0.489 + 0.015 * sin(t * 0.49) + rand(i + 50) * 0.022
+              : 0.132 + 0.019 * sin(t * 0.49) + rand(i + 50) * 0.044) +
           cos(t * 2 + i * 3) * 5;
-        bird(c, bx, by, scale * (0.68 + rand(i) * 0.5), t * 10 + i * 3);
+        bird(c, bx, by, scale * (0.68 + rand(i) * 0.5), t * 7 + i * 3);
       }
       if (moving && audio?.audible && t - lastCall > 10 && px > 0.18 && px < 0.9) {
         lastCall = t;
@@ -197,8 +189,9 @@ export function foreground(
       c.translate(x, y + sin(t * 1.8 + i) * 20);
       c.rotate(cos(t * 2 + i));
       c.fillStyle = island === 2 ? "#ff94c6cf" : i % 2 ? "#8cb627bc" : "#fffcdcbd";
-      c.fillRect(0, 0, depth * 7, 2 + 2 * cos(i + t * 4));
-      c.fillRect(2, -2, depth * 4, 2);
+      c.beginPath();
+      c.ellipse(0, 0, depth * 3.6, 1.1 + cos(i + t * 4), 0, 0, PI * 2);
+      c.fill();
       c.restore();
     }
   }
@@ -213,45 +206,4 @@ export function foreground(
       c.fillRect(0, 0, w, h);
     }
   }
-  if (!rain && !snow) {
-    c.strokeStyle = "#ffffff8f";
-    c.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) {
-      const u = fract(drift * 0.14 + i * 0.253);
-      c.globalAlpha = Math.max(0, sin(u * 4 * PI)) * 0.65;
-      c.beginPath();
-      for (let n = 0; n < 30; n++)
-        c.lineTo(w * u + n * 5, h * (0.24 + 0.17 * i) + sin(u * 12 + n * 0.1) * 8);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-  }
-}
-
-export function burst(
-  c: Context,
-  w: number,
-  h: number,
-  t: number,
-  x: number,
-  y: number,
-  final: boolean,
-) {
-  for (let j = 0; j < (final ? 10 : 1); j++) {
-    const age = t - j * 0.35;
-    if (age < 0 || age > 1.35) continue;
-    c.globalAlpha = 1 - age / 1.35;
-    for (let i = 0; i < 48; i++) {
-      const a = (PI * 2 * i) / 48;
-      const r = (final ? 220 : 130) * age * (0.4 + rand(i));
-      c.fillStyle = ["#ffbe19", "#fff4a2", "#ff8364", "#ffffff", "#78ffe6"][i % 5];
-      c.fillRect(
-        (j ? w * (0.1 + 0.8 * rand(j)) : x) + r * sin(a),
-        (j ? h * (0.1 + 0.5 * rand(j + 24)) : y) + r * cos(a) + age * age * 112,
-        6,
-        6,
-      );
-    }
-  }
-  c.globalAlpha = 1;
 }

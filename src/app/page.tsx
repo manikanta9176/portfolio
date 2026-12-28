@@ -8,7 +8,7 @@ import Image from "next/image";
 function Projects({ islands }: { islands: boolean }) {
   return (
     <>
-      <h2>{islands ? "Project arcade" : "Projects"}</h2>
+      <h2>{islands ? "Project workshop" : "Projects"}</h2>
       <div className="showcase">
         {featured.map((p) => (
           <article key={p.repo}>

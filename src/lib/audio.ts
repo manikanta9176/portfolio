@@ -1,8 +1,20 @@
 import type { Climate } from "@/lib/weather";
 
-const loops = ["wind", "night", "stream", "rain", "fan", "rail"] as const;
+const loops = ["wind", "night", "stream", "rain", "fan", "rail", "plane"] as const;
 type Layer = (typeof loops)[number];
-type Cue = "chime" | "birds" | "click" | "thunder" | "brake" | "keys";
+type Cue =
+  | "gust"
+  | "door"
+  | "shut"
+  | "step1"
+  | "step2"
+  | "paper"
+  | "chime"
+  | "birds"
+  | "click"
+  | "thunder"
+  | "brake"
+  | "keys";
 type Mix = Record<Layer, number>;
 
 // Load and decode recordings only after the listener opts in.
@@ -12,7 +24,9 @@ export class Soundscape {
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private levels = new Map<Layer, GainNode>();
   private calls = new Map<"birds" | "thunder", GainNode>();
-  private mix: Mix = { wind: 0, night: 0, stream: 0, rain: 0, rail: 0, fan: 0 };
+  private mix: Mix = { wind: 0, night: 0, stream: 0, rain: 0, rail: 0, fan: 0, plane: 0 };
+  private propeller?: AudioBufferSourceNode;
+  private throttle = false;
   private enabled = false;
   private hidden = false;
   private generation = 0;
@@ -27,7 +41,8 @@ export class Soundscape {
     this.master.connect(this.context.destination);
   }
 
-  private load(id: Layer | Cue) {
+  private load(id: Layer | Cue): Promise<AudioBuffer> {
+    if (id === "gust") return this.load("thunder");
     let pending = this.buffers.get(id);
     if (!pending) {
       pending = fetch("/audio/" + id + ".mp3")
@@ -49,6 +64,10 @@ export class Soundscape {
       const source = this.context.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
+      if (id === "plane") {
+        this.propeller = source;
+        source.playbackRate.value = this.throttle ? 1.12 : 0.93;
+      }
       source.connect(gain).connect(this.master);
       gain.gain.value = 0;
       gain.gain.setTargetAtTime(this.mix[id], this.context.currentTime, 0.38);
@@ -56,6 +75,15 @@ export class Soundscape {
     } catch {
       this.levels.delete(id);
     }
+  }
+
+  fly(active: boolean, climbing = false) {
+    this.throttle = climbing;
+    const at = this.context.currentTime;
+    this.mix.plane = active ? (climbing ? 0.36 : 0.25) : 0;
+    if (active && this.enabled) void this.layer("plane");
+    this.levels.get("plane")?.gain.setTargetAtTime(this.mix.plane, at, 0.09);
+    this.propeller?.playbackRate.setTargetAtTime(climbing ? 1.12 : 0.93, at, 0.16);
   }
 
   setMix(climate: Climate, studio: boolean, reading: boolean, rail = 0, fan = 0) {
@@ -67,11 +95,12 @@ export class Soundscape {
       this.calls.get("thunder")?.gain.setTargetAtTime(0, this.context.currentTime, 0.3);
     const level = reading ? 0.38 : 1;
     this.mix = {
+      plane: this.mix.plane,
       rail: rail * level,
       fan: fan * level,
       wind: (0.09 + Math.abs(wind) * 0.1) * level,
       night: phase === "night" && !wet ? 0.21 * level : 0,
-      stream: studio && !wet ? 0.21 * level : 0,
+      stream: studio ? (wet ? 0.12 : 0.3) * level : 0,
       rain: wet ? Math.min(0.55, intensity * 0.46) * level : 0,
     };
     for (const id of loops) {
@@ -107,6 +136,12 @@ export class Soundscape {
       const position = this.context.createStereoPanner();
       position.pan.value = Math.max(-1, Math.min(1, pan));
       gain.gain.value = {
+        gust: 0.5,
+        door: 0.25,
+        shut: 0.2,
+        step1: 0.17,
+        step2: 0.16,
+        paper: 0.6,
         click: 0.3,
         chime: 0.62,
         birds: 0.52,
@@ -121,7 +156,11 @@ export class Soundscape {
       source.buffer = buffer;
       source.playbackRate.value = pitch;
       source.connect(gain).connect(position).connect(this.master);
-      source.start(this.context.currentTime + delay);
+      const at = this.context.currentTime + delay;
+      if (id === "gust") {
+        gain.gain.setTargetAtTime(0, at + 0.28, 0.24);
+        source.start(at, 0.36, 1.9);
+      } else source.start(at);
     } catch {
       /* Missing recordings should never interrupt navigation. */
     }

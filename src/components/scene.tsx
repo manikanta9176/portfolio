@@ -3,46 +3,38 @@ import Image from "next/image";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { Soundscape } from "@/lib/audio";
 import { drawIsland } from "@/lib/island";
-import { makeSky, foreground, burst } from "@/lib/sky";
+import { makeSky, foreground } from "@/lib/sky";
 import type { Climate } from "@/lib/weather";
-import { Sprite } from "./icons";
 
 export const places = [
-  { id: "home", label: "Home", art: "studio" },
-  { id: "work", label: "Work", art: "arcade" },
-  { id: "about", label: "Story", art: "story" },
-  { id: "contact", label: "Contact", art: "post" },
+  { id: "home", label: "Home", art: "castle" },
+  { id: "work", label: "Work", art: "foundry" },
+  { id: "about", label: "Story", art: "observatory" },
+  { id: "contact", label: "Contact", art: "beacon" },
 ] as const;
 
 type Props = {
   index: number;
   climate: Climate;
   paused: boolean;
-  collected: boolean;
   sound: RefObject<Soundscape | null>;
-  celebrate: { x: number; y: number; final: boolean } | null;
-  onCollect: (x: number, y: number) => void;
   onEnter: () => void;
 };
 
-export function Scene({
-  index,
-  climate,
-  paused,
-  collected,
-  sound,
-  onCollect,
-  celebrate,
-  onEnter,
-}: Props) {
+export function Scene({ index, climate, paused, sound, onEnter }: Props) {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const details = useRef<HTMLCanvasElement>(null);
   const island = useRef<HTMLDivElement>(null);
   const place = places[index];
+  const ring = useRef(false);
+  function knock() {
+    ring.current = true;
+    void sound.current?.cue("chime", 0.25, 0, 0.7);
+  }
   const [arrival, setArrival] = useState({ current: index, old: -1 });
   if (arrival.current !== index) setArrival({ current: index, old: arrival.current });
-  const state = useEffectEvent(() => ({ index, climate, paused, celebrate }));
+  const state = useEffectEvent(() => ({ index, climate, paused }));
   useEffect(() => {
     const bg = back.current!,
       fg = front.current!,
@@ -60,7 +52,8 @@ export function Scene({
       aim = 0,
       flight = 0;
     let prev = state(),
-      start = -10,
+      start = 0,
+      greeting = -10,
       dirty = true;
     const resize = () => {
       w = bg.clientWidth;
@@ -85,19 +78,19 @@ export function Scene({
       const dt = Math.min(0.08, (ms - last) / 1000);
       last = ms;
       const current = state();
-      const { paused, index, climate, celebrate } = current;
+      const { paused, index, climate } = current;
       const changed = prev.index !== index;
-      if (
-        paused &&
-        !dirty &&
-        prev.paused &&
-        !changed &&
-        prev.climate === climate &&
-        prev.celebrate === celebrate
-      )
-        return;
+      if (paused && !dirty && prev.paused && !changed && prev.climate === climate) return;
       if (changed) flight = ((index - prev.index + 4) % 4 === 3 ? -1 : 1) * w * 0.42;
-      if (celebrate !== prev.celebrate) start = t;
+      if (changed) {
+        start = t;
+        greeting = -10;
+        ring.current = false;
+      }
+      if (ring.current) {
+        greeting = t;
+        ring.current = false;
+      }
       dirty = false;
       prev = current;
       if (!paused) {
@@ -113,22 +106,23 @@ export function Scene({
       paint(sky, w, h, t, paused ? 0 : dt, climate, pan + flight, sound.current, !paused);
       const c = details.current?.getContext("2d");
       if (c) {
-        c.setTransform(
-          c.canvas.width / 1402,
-          0,
-          0,
-          c.canvas.height / 1262,
-          0,
-          (c.canvas.height * 140) / 1262,
+        c.setTransform(1, 0, 0, 1, 0, 160);
+        drawIsland(
+          c,
+          index,
+          t - start,
+          climate,
+          drift,
+          paused ? 0 : dt,
+          sound.current,
+          piece.querySelector(".visit img"),
+          t - greeting,
         );
-        drawIsland(c, index, t, climate.wind, climate.phase === "night");
       }
       foreground(air, w, h, t, climate, drift, index);
-      if (celebrate && !paused)
-        burst(air, w, h, t - start, celebrate.x, celebrate.y, celebrate.final);
     }
     function sinBob(sec: number) {
-      return Math.sin(sec * 1.45) * Math.min(9, h * 0.011);
+      return Math.sin(sec * 0.94) * Math.min(9, h * 0.011);
     }
     frame = requestAnimationFrame(render);
     return () => {
@@ -153,8 +147,8 @@ export function Scene({
             <Image
               alt=""
               src={"/art/" + places[arrival.old].art + ".webp"}
-              width={1402}
-              height={1122}
+              width={1254}
+              height={1254}
               unoptimized
             />
           </div>
@@ -162,11 +156,12 @@ export function Scene({
         <div key={place.id} className={"land " + place.art}>
           <button
             className="visit"
-            onClick={onEnter}
+            onClick={index === 0 && !paused ? knock : onEnter}
+            title={index === 0 && !paused ? "Ring the castle bell" : undefined}
             aria-label={
               [
-                "Visit project arcade",
-                "Enter the arcade",
+                paused ? "Visit project workshop" : "Ring the castle bell",
+                "Enter the workshop",
                 "Visit the observatory",
                 "Open contact details",
               ][index]
@@ -176,25 +171,13 @@ export function Scene({
               alt=""
               src={`/art/${place.art}.webp`}
               unoptimized
-              width={1402}
-              height={1122}
+              width={1254}
+              height={1254}
               draggable={false}
               loading="eager"
             />
-            <canvas width={980} height={882} ref={details} aria-hidden="true" />
+            <canvas width={1254} height={1414} ref={details} aria-hidden="true" />
           </button>
-          {!collected && (
-            <button
-              className="pickup"
-              aria-label={"Collect star on " + place.label + " island"}
-              onClick={(e) => {
-                const b = e.currentTarget.getBoundingClientRect();
-                onCollect(b.left + b.width / 2, b.top + b.height / 2);
-              }}
-            >
-              <Sprite name="star" />
-            </button>
-          )}
         </div>
       </div>
       <canvas className="weather front" ref={front} aria-hidden="true" />

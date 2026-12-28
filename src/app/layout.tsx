@@ -4,7 +4,7 @@ import { portfolioMode } from "@/lib/mode";
 import type { Metadata } from "next";
 import { siteConfig as me } from "@/lib/profile";
 import "@fontsource-variable/dm-sans/wght.css";
-import "@fontsource/jersey-10/latin-400.css";
+import "@fontsource-variable/newsreader/wght.css";
 import "./globals.css";
 
 const title = `${me.name} — ${me.role}`;
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const professional = mode === "professional";
   const image = {
     professional: portrait,
-    islands: "/art/preview.jpg",
+    islands: "/art/islands-preview.jpg",
     train: "/art/train.webp",
     computer: "/art/computer.webp",
     apartment: "/art/apartment.webp",

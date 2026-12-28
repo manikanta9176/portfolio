@@ -8,7 +8,7 @@ test("each portfolio can be selected, including the professional portfolio", () 
     assert.equal(portfolioMode("  " + name.toUpperCase() + " "), name);
   }
 });
-test("missing or invalid settings show the professional portfolio", () => {
+test("missing or invalid settings show the islands", () => {
   for (const value of [undefined, "", "   ", "unknown", "constructor", "train,day"])
-    assert.equal(portfolioMode(value), "professional");
+    assert.equal(portfolioMode(value), "islands");
 });

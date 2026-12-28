@@ -1,197 +1,39 @@
-const swatches: Record<string, string> = {
-  k: "#1a1834",
-  r: "#ef533a",
-  a: "#ff9042",
-  b: "#9b4036",
-  y: "#ffcb37",
-  h: "#fff8ad",
-  w: "#fffbef",
-  d: "#71402f",
-  o: "#cb793e",
-  l: "#7ee9ff",
-  u: "#4382c4",
-  p: "#854dbe",
-  g: "#6bb347",
-  t: "#c0d4ee",
-};
-
-// Small, hand-drawn inventory sprites. One compound path per colour.
-const pixels = {
-  star: [
-    ".......kk.......",
-    "......kyyk......",
-    "......kyyk......",
-    ".....khhyyk.....",
-    "....khhyyyyk....",
-    "kkkkhhyyyyyykkkk",
-    "khhhyyyyyyyyyyak",
-    ".khyyyyyyyyyyak.",
-    "..kyyyyyyyyyak..",
-    "...kyyyyyyyak...",
-    "...kyyyyyyyak...",
-    "..kyyyyyyyyaak..",
-    "..kyyyykkyaaak..",
-    "..kyykk..kkaak..",
-    ".kakk......kkak.",
-    ".kk..........kk.",
-  ],
-  home: [
-    ".......kk.......",
-    "......kaak.kkk..",
-    ".....karaakkbk..",
-    "....karrraakk...",
-    "...karrrrrakk...",
-    "..karrbbrrrak...",
-    ".karrkkkkrrrak..",
-    "karbkhllhkbrrak.",
-    "kkbkhhllhhkbkkk.",
-    ".kkhhooohhhkk...",
-    "..khhdddhyhk....",
-    "..khkdbdkhhk....",
-    "..khkdbdkyhk....",
-    "..kykdddkhykk...",
-    ".kggkdddkggggk..",
-    ".kkkkkkkkkkkkk..",
-  ],
-  work: [
-    "................",
-    "...kkkkkkkkkk...",
-    "..kyhhhhhhhhyk..",
-    ".kyoooooooooyak.",
-    ".kyrrrrrrrryak.",
-    ".kybbbbbbbbyak.",
-    ".kkkkkkkkkkkkkk.",
-    ".khhhhkyykhhhyk.",
-    ".kyyyykhykayyak.",
-    ".kboookkkkoobak.",
-    ".kybooddddobyak.",
-    ".kyboooooooooak.",
-    ".kybbbbbbbbbyak.",
-    ".khyyyyyyyyyyak.",
-    ".kkkkkkkkkkkkkk.",
-    "................",
-  ],
-  about: [
-    "......kkkkkkkk..",
-    ".....klluuuuupk.",
-    "....klluuuuupkk.",
-    "...klluuuyupkbk.",
-    "..klluuuyyupkwk.",
-    ".klluuuyyuupkwk.",
-    ".kluuuyuuuupktk.",
-    ".kluuuuuuuupktk.",
-    ".kuuuuuuuuupkwk.",
-    ".kuuuuuuuuupkwk.",
-    ".kupppppppppkkk.",
-    ".kkkkkkkkkkkkwk.",
-    ".kwwwwwwwwwwwwk.",
-    ".kttrrttttttttk.",
-    ".kkkrrkkkkkkkkk.",
-    "....rr..........",
-  ],
-  contact: [
-    "................",
-    "................",
-    "................",
-    "..kkkkkkkkkkkk..",
-    ".kwwwwwwwwwwwwk.",
-    "kthwwwwwwwwwwhtk",
-    "kttkwwwwwwwwkttk",
-    "kwttkwwwwwwkttwk",
-    "kwwttkrrrrkttwwk",
-    "kwwwtkrhrrktwwwk",
-    "kwwkttkrrkttkwwk",
-    "kwkwwttkkttwwkwk",
-    "ktwwwwwwwwwwwwtk",
-    "kttttttttttttttk",
-    ".kkkkkkkkkkkkkk.",
-    "................",
-  ],
-  sun: [
-    ".......yy.......",
-    "..y....yy....y..",
-    "...y........y...",
-    "......aaaa......",
-    "....aayyyyaa....",
-    "....ayhhyyya....",
-    "...ayhyyyyyya...",
-    "yy.ayhyyyyyya.yy",
-    "yy.ayyyyyyyya.yy",
-    "...ayyyyyyyya...",
-    "....ayyyyyya....",
-    "....aayyyyaa....",
-    "......aaaa......",
-    "...y........y...",
-    "..y....yy....y..",
-    ".......yy.......",
-  ],
-  moon: [
-    "......kkkkk.....",
-    "....kkhhhyk.....",
-    "...khhyyyk......",
-    "..khhyyyk...y...",
-    "..khyyyak..yhy..",
-    ".khyyyaak...y...",
-    ".khyyyaak.......",
-    ".khyyyyak.......",
-    ".khyyyyyak.....k",
-    ".kyyyyyyaakkkkka",
-    "..kyyyyyyaaayyak",
-    "..kyyyyyyyyyyak.",
-    "...kyyyyyyyyakk.",
-    "....kaaaaaaak...",
-    ".....kkkkkkk....",
-    "................",
-  ],
-  cloud: [
-    "................",
-    "................",
-    "......kkkk......",
-    ".....kwwwwk.....",
-    "....kwwwwwwk....",
-    "...kwwwwwwwkkk..",
-    "..kkwwwwwwwwwwk.",
-    ".kwwwwwwwwwwwwk.",
-    "kwwwwwwwwwwwwwtk",
-    "kwwwwwwwwwwwtttk",
-    "ktwwwwwwwwttttuk",
-    "kttttttttttuuuuk",
-    ".kuuuuuuuuuuuuk.",
-    "..kkkkkkkkkkkk..",
-    "................",
-    "................",
-  ],
-};
-export function Sprite({ name }: { name: keyof typeof pixels }) {
-  const paths: Record<string, string> = {};
-  pixels[name].forEach((row, y) =>
-    [...row].forEach((char, x) => {
-      if (char !== ".") paths[char] = (paths[char] ?? "") + `M${x} ${y}h1v1h-1Z`;
-    }),
-  );
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" shapeRendering="crispEdges">
-      {Object.entries(paths).map(([color, d]) => (
-        <path key={color} fill={swatches[color]} d={d} />
-      ))}
-    </svg>
-  );
-}
-
 const marks = {
-  next: "M8 4h4v3h3v3h3v4h-3v3h-3v3H8v-4h3v-3h3v-2h-3V8H8z",
-  play: "M5 3h3v2h3v2h3v2h3v2h3v2h-3v2h-3v2h-3v2H8v2H5z",
-  pause: "M5 4h5v16H5zm9 0h5v16h-5z",
-  close: "M4 2h3v3h3v3h4V5h3V2h3v4h-2v3h-3v6h3v3h2v4h-3v-3h-3v-3h-4v3H7v3H4v-4h2v-3h3V9H6V6H4Z",
-  mute: "M1 8h4V6h3V4h3v16H8v-2H5v-2H1zm13 0h3v2h2V8h3v3h-2v2h2v3h-3v-2h-2v2h-3v-3h2v-2h-2Z",
-  sound:
-    "M1 8h4V6h3V4h3v16H8v-2H5v-2H1zm13 0h2v2h2v4h-2v2h-2zm4-5h2v3h2v3h2v6h-2v3h-2v3h-2v-4h2V7h-2z",
-  pad: "M5 5h14v2h2v3h2v9h-5v-2h-2v-2H8v2H6v2H1v-9h2V7h2zm1 3v2H4v2h2v2h2v-2h2v-2H8V8zm8 3v2h2v-2zm3-3v2h2V8z",
+  next: "M4 12h16m-7-7 7 7-7 7",
+  play: "M6 4l13 8-13 8Z",
+  pause: "M8 5v14M16 5v14",
+  close: "M5 5l14 14M19 5 5 19",
+  mute: "M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5",
+  sound: "M2 9h4l5-5v16l-5-5H2zM15 8q4 4 0 8m3-11q7 7 0 14",
+  guide: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3v.1",
+  home: "M3 21V8h4v4h2V6l3-4 3 4v6h2V8h4v13H3Zm7 0v-4a2 2 0 0 1 4 0v4M2 8l3-5 3 5m8 0 3-5 3 5",
+  work: "M2 8q0-2 2-2h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2ZM8 6V3h8v3M2 10q10 6 20 0M12 12v3",
+  about: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  contact: "M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM3 7l9 7 9-7",
+  cloud: "M7 19a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8Z",
+  sun: "M12 17a5 5 0 1 1 0-10 5 5 0 1 1 0 10ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4",
+  moon: "M21 14A9 9 0 1 1 10 3a8 8 0 0 0 11 11Z",
+  game: "M7 6h10q4 0 5 11 0 5-6-1H8q-6 6-6 1Q3 6 7 6ZM6 11h4M8 9v4m7-1h.2M18 10h.2",
+  external: "M5 19 19 5M6 5h13v13",
+  github:
+    "M9 22v-3q0-2 1-2c-4 0-8-2-7-8q0-2 2-3-1-2 0-4l4 2q3-1 6 0l4-2q1 2 0 4 2 1 2 4c0 5-3 7-7 7q1 1 1 2v3M9 20q-4 1-5-2l-2-2",
+  linkedin:
+    "M3 9h3v12H3ZM3 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0ZM10 9h3v2q2-3 5-2 3 1 3 5v7h-3v-7q0-2-2-2-3 0-3 3v6h-3Z",
 };
 export function Icon({ name }: { name: keyof typeof marks }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
-      <path fill="currentColor" fillRule="evenodd" d={marks[name]} />
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={name === "pause" ? 3 : 1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={marks[name]} />
     </svg>
   );
 }

@@ -3,5 +3,5 @@ export type Mode = (typeof modes)[number];
 
 export function portfolioMode(value?: string): Mode {
   const selected = value?.trim().toLowerCase();
-  return modes.find((mode) => mode === selected) ?? "professional";
+  return modes.find((mode) => mode === selected) ?? "islands";
 }

@@ -1,16 +1,18 @@
 "use client";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { Soundscape } from "@/lib/audio";
-import { Sprite, Icon } from "./icons";
+import { Icon } from "./icons";
 import { Scene, places } from "./scene";
 import { useClimate, WeatherControls } from "./controls";
 import { siteConfig as me } from "@/lib/profile";
 
-type Panel = "work" | "about" | "contact" | "weather" | "guide";
+import Courier from "./courier";
+
+type Panel = "game" | "work" | "about" | "contact" | "weather" | "guide";
 type Pages = Record<"work" | "about" | "contact", ReactNode>;
 const titles = [
   ["Manikanta", "Potnuru"],
-  ["Project", "arcade"],
+  ["Project", "workshop"],
   ["My", "story"],
   ["Let’s", "talk"],
 ];
@@ -36,8 +38,6 @@ export default function World(pages: Pages) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [paused, setPaused] = useState<boolean | null>(null);
-  const [stars, setStars] = useState<number[]>([]);
-  const [celebrate, setCelebrate] = useState<{ x: number; y: number; final: boolean } | null>(null);
   const [notice, setNotice] = useState("");
   const weather = useClimate();
   const { climate, reading, local, preset, time } = weather;
@@ -47,7 +47,6 @@ export default function World(pages: Pages) {
   const lastWheel = useRef(-1000);
   const place = places[index];
 
-  const collected = stars.includes(index);
   const dark = climate.phase === "night";
   const mode = preset === "Live" ? (local ? "Local" : "Hyderabad") : preset;
   const icon = climate.sky === "clear" ? (dark ? "moon" : "sun") : "cloud";
@@ -76,18 +75,8 @@ export default function World(pages: Pages) {
       setIndex(initialIndex());
       setPanel(null);
     };
-    function init() {
-      navigate();
-      sync();
-      try {
-        const saved = JSON.parse(localStorage.getItem("mp-stars-v1") ?? "[]");
-        if (Array.isArray(saved))
-          setStars(places.map((_, i) => i).filter((i) => saved.includes(i)));
-      } catch {
-        /* optional progress storage */
-      }
-    }
-    init();
+    navigate();
+    sync();
     motion.addEventListener("change", sync);
     window.addEventListener("hashchange", navigate);
     return () => {
@@ -129,7 +118,7 @@ export default function World(pages: Pages) {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 3000);
     return () => clearTimeout(timer);
-  }, [notice, celebrate]);
+  }, [notice]);
 
   function toggleAudio() {
     try {
@@ -140,24 +129,6 @@ export default function World(pages: Pages) {
     } catch {
       setNotice("Audio unavailable in this browser");
     }
-  }
-
-  function saveStars(next: number[]) {
-    setStars(next);
-    try {
-      localStorage.setItem("mp-stars-v1", JSON.stringify(next));
-    } catch {}
-  }
-
-  function collect(x: number, y: number) {
-    if (collected) return;
-    const next = [...stars, index];
-    const final = next.length === places.length;
-    saveStars(next);
-    setCelebrate({ x, y, final });
-    setNotice(final ? "All four stars! Sky festival unlocked" : `Star found! ${next.length} of 4`);
-    void sound.current?.cue("chime", (x / window.innerWidth) * 2 - 1);
-    if (final) void sound.current?.cue("chime", 0, 0.42, 1.5);
   }
 
   return (
@@ -195,26 +166,19 @@ export default function World(pages: Pages) {
       }}
     >
       <header>
-        <div className="player">
-          <button className="brand" aria-label="Return home" onClick={() => visit(0)}>
-            MP<span>.</span>
-          </button>
-          <button
-            className="score"
-            onClick={() => setPanel("guide")}
-            aria-label={`Star hunt, ${stars.length} of 4 collected`}
-          >
-            <Sprite name="star" />
-            {stars.length}/4
-          </button>
-        </div>
+        <button className="brand" aria-label="Return home" onClick={() => visit(0)}>
+          MP
+          <svg viewBox="0 0 18 20" width="16" aria-hidden="true">
+            <path fill="currentColor" d="M9 0Q10 9 18 10Q10 11 9 20Q8 11 0 10Q8 9 9 0Z" />
+          </svg>
+        </button>
         <div className="tools">
           <button
             className="forecast"
             aria-label="Sky settings"
             onClick={() => setPanel("weather")}
           >
-            <Sprite name={icon} />
+            <Icon name={icon} />
             <span>
               {mode} {preset === "Live" && reading && `· ${reading.temperature}°C`}
               <small>
@@ -246,11 +210,8 @@ export default function World(pages: Pages) {
         <Scene
           index={index}
           climate={climate}
-          paused={!!paused}
+          paused={!!paused || panel === "game"}
           sound={sound}
-          collected={collected}
-          celebrate={celebrate}
-          onCollect={collect}
           onEnter={enter}
         />
         <section className="copy" aria-live="polite">
@@ -259,14 +220,31 @@ export default function World(pages: Pages) {
               {titles[index][0]}
               <br />
               {titles[index][1]}
-              <span>.</span>
             </h1>
             <p>{descriptions[index]}</p>
           </div>
-          <button className="primary" onClick={enter}>
-            <Icon name="play" />
-            {actions[index]}
-          </button>
+          <div className="actions">
+            <button className="primary" onClick={enter}>
+              {actions[index]}
+              <Icon name="next" />
+            </button>
+            <button className="play-game" onClick={() => setPanel("game")}>
+              <Icon name="game" />
+              Sky Courier
+            </button>
+          </div>
+          <div className="profiles">
+            <a href={me.github} aria-label="GitHub">
+              <Icon name="github" />
+            </a>
+            <a href={me.linkedin} aria-label="LinkedIn">
+              <Icon name="linkedin" />
+            </a>
+            <a href="/resume">
+              Résumé
+              <Icon name="external" />
+            </a>
+          </div>
         </section>
       </div>
       <footer>
@@ -278,10 +256,12 @@ export default function World(pages: Pages) {
           >
             <Icon name="next" />
           </button>
+          <span>
+            0{index + 1} <i /> 04
+          </span>
           <button className="square" aria-label="Next island" onClick={() => visit(index + 1)}>
             <Icon name="next" />
           </button>
-          <span>Travel</span>
         </div>
         <nav aria-label="Islands">
           {places.map((p, i) => (
@@ -290,13 +270,13 @@ export default function World(pages: Pages) {
               aria-current={i === index ? "page" : undefined}
               onClick={() => (i === index && i !== 0 ? enter() : visit(i))}
             >
-              <Sprite name={p.id} />
+              <Icon name={p.id} />
               {p.label}
             </button>
           ))}
         </nav>
         <button className="guide" aria-label="Controls" onClick={() => setPanel("guide")}>
-          <Icon name="pad" />
+          <Icon name="guide" />
           <span>Controls</span>
         </button>
       </footer>
@@ -316,60 +296,30 @@ export default function World(pages: Pages) {
           <button className="square close" aria-label="Close" onClick={() => setPanel(null)}>
             <Icon name="close" />
           </button>
-          {panel === "weather" ? (
+          {panel === "game" ? (
+            <Courier sound={sound} soundOn={soundOn} toggleAudio={toggleAudio} />
+          ) : panel === "weather" ? (
             <WeatherControls weather={weather} />
           ) : panel === "guide" ? (
             <>
               <h2>How to play</h2>
               <p>
-                Swipe sideways, scroll or press ← and → to fly. Select an island or its button to
-                look inside. Press Escape to return.
+                Swipe sideways, scroll or press ← and → to fly. Tap the castle to ring the bell.
+                Choose Work, Story or Contact and tap the building to look inside. Press Escape to
+                return.
               </p>
               <p>
                 Tap the weather to change the sky. The speaker turns on nature sounds. Press P to
                 pause motion.
               </p>
-              <h3>Star hunt</h3>
-              <p>Find a gold star on each island to unlock the sky festival.</p>
-              <div className="hunt">
-                {places.map((p, i) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      setPanel(null);
-                      visit(i);
-                    }}
-                  >
-                    <Sprite name={stars.includes(i) ? "star" : p.id} />
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              {stars.length === 4 && (
-                <>
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      setPanel(null);
-                      setPaused(false);
-                      setCelebrate({ x: innerWidth / 2, y: innerHeight / 3, final: true });
-                      void sound.current?.cue("chime");
-                    }}
-                  >
-                    Replay fireworks
-                  </button>
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      saveStars([]);
-                      setCelebrate(null);
-                      setNotice("");
-                    }}
-                  >
-                    Reset stars
-                  </button>
-                </>
-              )}
+              <h3>Sky Courier</h3>
+              <p>
+                Fly the mail route through three island villages. Hold to climb and release to dive.
+                Aim for the gold hoops and steer clear of thunderclouds.
+              </p>
+              <button className="secondary" onClick={() => setPanel("game")}>
+                Play Sky Courier
+              </button>
             </>
           ) : (
             panel && pages[panel]

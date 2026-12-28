@@ -58,3 +58,33 @@ Both 14-second loops use a two-second equal-power crossfade. In the decoded MP3s
 `record.mp3` uses [Acoustic Guitar Fingering in D at 80bpm loopable](https://freesound.org/people/ceottaki/sounds/615550/) by ceottaki. The performer recorded a Yamaha CG-100A acoustic guitar. The source page listed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) on December 21, 2026.
 
 The high-quality Ogg preview was converted to mono, high-pass filtered at 53 Hz, joined with a 9 ms equal-power crossfade, and normalized. The 48 kHz MP3 plays for 20.964 seconds at −22.09 LUFS and −5.82 dBTP. The source passed the license and decoding audit. The decoded loop was checked by ear and its boundary sample difference fell at the 30th percentile of adjacent differences.
+
+## Castle courtyard
+
+Both Freesound recordings were released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The source pages and high-quality Ogg previews passed the license and decoding audit on December 28, 2026.
+
+- `door.mp3` and `shut.mp3` use [Open and close wooden door 2](https://freesound.org/people/MarcelWagner/sounds/639661/) by MarcelWagner. The latch and hinge come from 0.625–1.430 seconds, and the closing sound comes from 4.070–4.860 seconds. Both were slowed slightly and the hinge was softened with a high shelf.
+- `step1.mp3` and `step2.mp3` use [Footsteps - Stone, Rock, Concrete, Cement](https://freesound.org/people/SecureSubset/sounds/813622/) by SecureSubset. The two steps come from 1.021–1.386 and 3.433–3.798 seconds of a recording made on a concrete slab.
+
+All four cues were high-pass filtered at 70 Hz, faded, peak limited and encoded as 48 kHz mono MP3s. Loudness measurements of the footsteps include silence to complete the 400 ms measurement window.
+
+| Cue | Decoded seconds | Integrated LUFS | True peak (dBTP) |
+| --- | ---: | ---: | ---: |
+| door.mp3 | 0.888 | −22.01 | −3.70 |
+| shut.mp3 | 0.871 | −22.04 | −3.77 |
+| step1.mp3 | 0.365 | −22.05 | −3.76 |
+| step2.mp3 | 0.365 | −22.25 | −3.78 |
+
+## Sky courier
+
+Both recordings were released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). I checked the individual Freesound pages on December 28, 2026. The game uses edited excerpts of the high-quality Ogg previews.
+
+- `plane.mp3` uses [PLANE_CESSNA152_FLIGHT.wav](https://freesound.org/people/keng-wai-chane-chick-te/sounds/444940/) by keng-wai-chane-chick-te. The Cessna flight recording from 44.000 to 57.953 seconds was filtered, folded to mono and joined with a phase-aligned 500 ms crossfade.
+- `paper.mp3` uses [Paper Rustle](https://freesound.org/people/BenjaminNelan/sounds/353125/) by BenjaminNelan. A single sheet rustling from 0.235 to 1.000 seconds was trimmed, filtered, faded and peak limited.
+
+Both files are 48 kHz mono MP3s. The sample difference across the decoded engine loop seam was at the 22.5th percentile of differences between adjacent samples.
+
+| File | Decoded seconds | Integrated LUFS | True peak (dBTP) |
+| --- | ---: | ---: | ---: |
+| plane.mp3 | 13.453 | −22.20 | −8.99 |
+| paper.mp3 | 0.765 | −22.25 | −4.09 |
