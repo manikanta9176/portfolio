@@ -88,3 +88,9 @@ Both files are 48 kHz mono MP3s. The sample difference across the decoded engine
 | --- | ---: | ---: | ---: |
 | plane.mp3 | 13.453 | −22.20 | −8.99 |
 | paper.mp3 | 0.765 | −22.25 | −4.09 |
+
+## Castle tour
+
+The procedural buildings, character rig, leaded windows and flame shader are original to this project. The stone, wood, grass, path, rug, bookshelf, entrance, stained glass and plant textures in `public/keep` were generated with OpenAI ImageGen and optimized for WebGL.
+
+The six spoken greetings in `public/keep` use an original synthetic character voice generated with OpenAI Sound. They do not use a recording or voice clone of Manikanta. The tour reuses the door, chime and footstep cues credited above.

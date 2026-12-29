@@ -997,3 +997,23 @@ summary {
     display: none;
   }
 }
+.quick-tour {
+  font-size: 15px;
+  font-weight: 680;
+}
+.quick-tour:hover {
+  text-decoration: underline;
+}
+.tour-loading {
+  margin: auto;
+  font-size: 24px;
+  font-family: var(--book);
+}
+@media (max-width: 460px) {
+  .world .profiles {
+    gap: 13px;
+  }
+  .quick-tour {
+    font-size: 14px;
+  }
+}

@@ -1,3 +1,4 @@
+import type { Greeting } from "@/keep/dialogue";
 import type { Climate } from "@/lib/weather";
 
 const loops = ["wind", "night", "stream", "rain", "fan", "rail", "plane"] as const;
@@ -26,6 +27,9 @@ export class Soundscape {
   private calls = new Map<"birds" | "thunder", GainNode>();
   private mix: Mix = { wind: 0, night: 0, stream: 0, rain: 0, rail: 0, fan: 0, plane: 0 };
   private propeller?: AudioBufferSourceNode;
+  private voice?: AudioBufferSourceNode;
+  private voiceLevel = this.context.createAnalyser();
+  private samples = new Uint8Array(128);
   private throttle = false;
   private enabled = false;
   private hidden = false;
@@ -38,14 +42,16 @@ export class Soundscape {
 
   constructor() {
     this.master.gain.value = 0;
+    this.voiceLevel.fftSize = 128;
+    this.voiceLevel.connect(this.master);
     this.master.connect(this.context.destination);
   }
 
-  private load(id: Layer | Cue): Promise<AudioBuffer> {
+  private load(id: Layer | Cue | `host-${Greeting}`): Promise<AudioBuffer> {
     if (id === "gust") return this.load("thunder");
     let pending = this.buffers.get(id);
     if (!pending) {
-      pending = fetch("/audio/" + id + ".mp3")
+      pending = fetch((id.startsWith("host-") ? "/keep/" + id.slice(5) : "/audio/" + id) + ".mp3")
         .then((r) => r.arrayBuffer())
         .then((data) => this.context.decodeAudioData(data));
       this.buffers.set(id, pending);
@@ -110,6 +116,7 @@ export class Soundscape {
   }
 
   setActive(enabled: boolean, hidden = document.hidden) {
+    if (!enabled || hidden) this.stopGreeting();
     this.enabled = enabled;
     this.hidden = hidden;
     this.generation++;
@@ -165,6 +172,39 @@ export class Soundscape {
       /* Missing recordings should never interrupt navigation. */
     }
   }
+  private utterance = 0;
+  stopGreeting() {
+    this.utterance++;
+    this.voice?.stop();
+    this.voice = undefined;
+  }
+
+  async speak(id: Greeting) {
+    this.stopGreeting();
+    if (!this.audible) return;
+    const token = this.utterance;
+    try {
+      const data = await this.load(`host-${id}`);
+      if (!this.audible || token !== this.utterance) return;
+      const node = this.context.createBufferSource();
+      this.voice = node;
+      node.buffer = data;
+      node.connect(this.voiceLevel);
+      node.onended = () => {
+        if (this.voice === node) this.voice = undefined;
+      };
+      node.start();
+    } catch {
+      /* Captions remain available. */
+    }
+  }
+
+  mouth() {
+    if (!this.voice) return 0;
+    this.voiceLevel.getByteTimeDomainData(this.samples);
+    return Math.min(1, this.samples.reduce((total, v) => total + Math.abs(v - 128), 0) / 650);
+  }
+
   close() {
     this.generation++;
     clearTimeout(this.sleepTimer);

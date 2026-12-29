@@ -7,6 +7,11 @@ import { useClimate, WeatherControls } from "./controls";
 import { siteConfig as me } from "@/lib/profile";
 
 import Courier from "./courier";
+import dynamic from "next/dynamic";
+const Explorer = dynamic(() => import("@/keep/explorer"), {
+  ssr: false,
+  loading: () => <div className="tour-loading">Opening the islands…</div>,
+});
 
 type Panel = "game" | "work" | "about" | "contact" | "weather" | "guide";
 type Pages = Record<"work" | "about" | "contact", ReactNode>;
@@ -22,7 +27,7 @@ const descriptions = [
   "From machine learning to web apps",
   "Find me in Hyderabad, India",
 ];
-const actions = ["Explore work", "Browse projects", "Read my story", "Open air mail"];
+const actions = ["Enter castle", "Browse projects", "Read my story", "Open air mail"];
 
 function initialIndex() {
   const id = location.hash.slice(1);
@@ -33,6 +38,7 @@ function initialIndex() {
 }
 
 export default function World(pages: Pages) {
+  const [tour, setTour] = useState(false);
   const [index, setIndex] = useState(0);
   const [backwards, setBackwards] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -64,7 +70,7 @@ export default function World(pages: Pages) {
   );
 
   function enter() {
-    if (place.id === "home") visit(1);
+    if (place.id === "home") setTour(true);
     else setPanel(place.id);
   }
 
@@ -72,6 +78,7 @@ export default function World(pages: Pages) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setPaused(motion.matches);
     const navigate = () => {
+      setTour(false);
       setIndex(initialIndex());
       setPanel(null);
     };
@@ -88,7 +95,7 @@ export default function World(pages: Pages) {
 
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || dialog.current?.open) return;
+      if (tour || e.ctrlKey || e.altKey || e.metaKey || e.repeat || dialog.current?.open) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         visit(index + (e.key === "ArrowLeft" ? -1 : 1));
@@ -97,7 +104,7 @@ export default function World(pages: Pages) {
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [visit, index]);
+  }, [visit, index, tour]);
 
   useEffect(() => {
     if (panel) {
@@ -112,8 +119,8 @@ export default function World(pages: Pages) {
     return () => document.removeEventListener("visibilitychange", visibility);
   }, [soundOn]);
   useEffect(() => {
-    sound.current?.setMix(climate, index === 0, !!panel);
-  }, [climate, index, panel, soundOn]);
+    if (!tour) sound.current?.setMix(climate, index === 0, !!panel);
+  }, [climate, index, panel, soundOn, tour]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 3000);
@@ -142,7 +149,7 @@ export default function World(pages: Pages) {
         (paused ? " paused" : paused === false ? " allow-motion" : "")
       }
       onWheel={(e) => {
-        if (panel || e.ctrlKey) return;
+        if (tour || panel || e.ctrlKey) return;
         const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
         const now = performance.now();
         if (Math.abs(delta) > 20 && now - lastWheel.current > 850) {
@@ -151,135 +158,157 @@ export default function World(pages: Pages) {
         }
       }}
       onTouchStart={(e) => {
-        if (panel || e.touches.length !== 1) {
+        if (tour || panel || e.touches.length !== 1) {
           swipe.current = null;
           return;
         }
         swipe.current = [e.touches[0].clientX, e.touches[0].clientY];
       }}
       onTouchEnd={(e) => {
-        if (!swipe.current || panel) return;
+        if (tour || !swipe.current || panel) return;
         const dx = e.changedTouches[0].clientX - swipe.current[0],
           dy = e.changedTouches[0].clientY - swipe.current[1];
         if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) visit(index - Math.sign(dx));
         swipe.current = null;
       }}
     >
-      <header>
-        <button className="brand" aria-label="Return home" onClick={() => visit(0)}>
-          MP
-          <svg viewBox="0 0 18 20" width="16" aria-hidden="true">
-            <path fill="currentColor" d="M9 0Q10 9 18 10Q10 11 9 20Q8 11 0 10Q8 9 9 0Z" />
-          </svg>
-        </button>
-        <div className="tools">
-          <button
-            className="forecast"
-            aria-label="Sky settings"
-            onClick={() => setPanel("weather")}
-          >
-            <Icon name={icon} />
-            <span>
-              {mode} {preset === "Live" && reading && `· ${reading.temperature}°C`}
-              <small>
-                {preset === "Live" ? time : "Preview"}{" "}
-                {preset === "Live" && !local && time ? "IST" : ""}
-              </small>
-            </span>
-          </button>
-          <button
-            className="square"
-            aria-label="Sound"
-            aria-pressed={soundOn}
-            title={soundOn ? "Mute sound" : "Turn sound on"}
-            onClick={toggleAudio}
-          >
-            <Icon name={soundOn ? "sound" : "mute"} />
-          </button>
-          <button
-            className="square"
-            aria-label={paused ? "Resume motion" : "Pause motion"}
-            title={paused ? "Resume motion" : "Pause motion"}
-            onClick={() => setPaused(!paused)}
-          >
-            <Icon name={paused ? "play" : "pause"} />
-          </button>
-        </div>
-      </header>
-      <div className="stage">
-        <Scene
+      {tour ? (
+        <Explorer
           index={index}
           climate={climate}
-          paused={!!paused || panel === "game"}
+          blocked={!!panel}
+          still={!!paused}
           sound={sound}
-          onEnter={enter}
+          soundOn={soundOn}
+          toggle={toggleAudio}
+          exit={() => setTour(false)}
+          panel={setPanel}
         />
-        <section className="copy" aria-live="polite">
-          <div key={place.id}>
-            <h1>
-              {titles[index][0]}
-              <br />
-              {titles[index][1]}
-            </h1>
-            <p>{descriptions[index]}</p>
-          </div>
-          <div className="actions">
-            <button className="primary" onClick={enter}>
-              {actions[index]}
-              <Icon name="next" />
+      ) : (
+        <>
+          <header>
+            <button className="brand" aria-label="Return home" onClick={() => visit(0)}>
+              MP
+              <svg viewBox="0 0 18 20" width="16" aria-hidden="true">
+                <path fill="currentColor" d="M9 0Q10 9 18 10Q10 11 9 20Q8 11 0 10Q8 9 9 0Z" />
+              </svg>
             </button>
-            <button className="play-game" onClick={() => setPanel("game")}>
-              <Icon name="game" />
-              Sky Courier
-            </button>
+            <div className="tools">
+              <button
+                className="forecast"
+                aria-label="Sky settings"
+                onClick={() => setPanel("weather")}
+              >
+                <Icon name={icon} />
+                <span>
+                  {mode} {preset === "Live" && reading && `· ${reading.temperature}°C`}
+                  <small>
+                    {preset === "Live" ? time : "Preview"}{" "}
+                    {preset === "Live" && !local && time ? "IST" : ""}
+                  </small>
+                </span>
+              </button>
+              <button
+                className="square"
+                aria-label="Sound"
+                aria-pressed={soundOn}
+                title={soundOn ? "Mute sound" : "Turn sound on"}
+                onClick={toggleAudio}
+              >
+                <Icon name={soundOn ? "sound" : "mute"} />
+              </button>
+              <button
+                className="square"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                title={paused ? "Resume motion" : "Pause motion"}
+                onClick={() => setPaused(!paused)}
+              >
+                <Icon name={paused ? "play" : "pause"} />
+              </button>
+            </div>
+          </header>
+          <div className="stage">
+            <Scene
+              index={index}
+              climate={climate}
+              paused={!!paused || panel === "game"}
+              sound={sound}
+              onEnter={() => setTour(true)}
+            />
+            <section className="copy" aria-live="polite">
+              <div key={place.id}>
+                <h1>
+                  {titles[index][0]}
+                  <br />
+                  {titles[index][1]}
+                </h1>
+                <p>{descriptions[index]}</p>
+              </div>
+              <div className="actions">
+                <button className="primary" onClick={enter}>
+                  {actions[index]}
+                  <Icon name="next" />
+                </button>
+                <button className="play-game" onClick={() => setPanel("game")}>
+                  <Icon name="game" />
+                  Sky Courier
+                </button>
+              </div>
+              <div className="profiles">
+                <a href={me.github} aria-label="GitHub">
+                  <Icon name="github" />
+                </a>
+                <a href={me.linkedin} aria-label="LinkedIn">
+                  <Icon name="linkedin" />
+                </a>
+                <button
+                  className="quick-tour"
+                  onClick={() => (index === 0 ? setPanel("work") : setTour(true))}
+                >
+                  {index === 0 ? "Projects" : "Explore in 3D"}
+                </button>
+                <a href="/resume">
+                  Résumé
+                  <Icon name="external" />
+                </a>
+              </div>
+            </section>
           </div>
-          <div className="profiles">
-            <a href={me.github} aria-label="GitHub">
-              <Icon name="github" />
-            </a>
-            <a href={me.linkedin} aria-label="LinkedIn">
-              <Icon name="linkedin" />
-            </a>
-            <a href="/resume">
-              Résumé
-              <Icon name="external" />
-            </a>
-          </div>
-        </section>
-      </div>
-      <footer>
-        <div className="travel">
-          <button
-            className="square prev"
-            aria-label="Previous island"
-            onClick={() => visit(index - 1)}
-          >
-            <Icon name="next" />
-          </button>
-          <span>
-            0{index + 1} <i /> 04
-          </span>
-          <button className="square" aria-label="Next island" onClick={() => visit(index + 1)}>
-            <Icon name="next" />
-          </button>
-        </div>
-        <nav aria-label="Islands">
-          {places.map((p, i) => (
-            <button
-              key={p.id}
-              aria-current={i === index ? "page" : undefined}
-              onClick={() => (i === index && i !== 0 ? enter() : visit(i))}
-            >
-              <Icon name={p.id} />
-              {p.label}
+          <footer>
+            <div className="travel">
+              <button
+                className="square prev"
+                aria-label="Previous island"
+                onClick={() => visit(index - 1)}
+              >
+                <Icon name="next" />
+              </button>
+              <span>
+                0{index + 1} <i /> 04
+              </span>
+              <button className="square" aria-label="Next island" onClick={() => visit(index + 1)}>
+                <Icon name="next" />
+              </button>
+            </div>
+            <nav aria-label="Islands">
+              {places.map((p, i) => (
+                <button
+                  key={p.id}
+                  aria-current={i === index ? "page" : undefined}
+                  onClick={() => (i === index && i !== 0 ? enter() : visit(i))}
+                >
+                  <Icon name={p.id} />
+                  {p.label}
+                </button>
+              ))}
+            </nav>
+            <button className="guide" aria-label="Controls" onClick={() => setPanel("guide")}>
+              <Icon name="guide" />
+              <span>Controls</span>
             </button>
-          ))}
-        </nav>
-        <button className="guide" aria-label="Controls" onClick={() => setPanel("guide")}>
-          <Icon name="guide" />
-          <span>Controls</span>
-        </button>
-      </footer>
+          </footer>
+        </>
+      )}
       <div className="notice" role="status">
         {notice}
       </div>
@@ -304,9 +333,9 @@ export default function World(pages: Pages) {
             <>
               <h2>How to play</h2>
               <p>
-                Swipe sideways, scroll or press ← and → to fly. Tap the castle to ring the bell.
-                Choose Work, Story or Contact and tap the building to look inside. Press Escape to
-                return.
+                Swipe sideways, scroll or press ← and → to fly. Tap a building to explore in 3D.
+                Ring the bell at the front door. Drag to look around, tap the ground to walk or use
+                WASD. Open Map to choose a destination. Press Escape to return.
               </p>
               <p>
                 Tap the weather to change the sky. The speaker turns on nature sounds. Press P to

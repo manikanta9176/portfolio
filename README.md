@@ -27,6 +27,14 @@ The train, computer, apartment and day modes have a Menu with projects, story an
 
 Sound starts on request. Train announcements use the browser’s speech synthesis when available. The apartment music has its own play button. Pause stops motion, and the site honors the device’s reduced-motion preference. Open the weather control to try a preset and choose Live to return. Press Escape to close any panel.
 
+## Exploring the castle
+
+Choose **Enter castle** or tap a building to load the WebGL 2 tour. Ring the gold switch to meet Mani, or open the doors yourself. Enable sound to hear the greeting. The captions and replies work with sound off. The time and weather change his routine, lighting and greeting.
+
+Drag to look around. Walk using the joystick, WASD, the arrow keys or a tap on the ground. Press E to interact. Use **Map** or M to walk to a named destination or jump there instantly. Escape closes a conversation or map, then returns to the overview. With reduced motion enabled, guided walks jump directly to their destinations.
+
+Light the fire in the great hall, visit the library for my story or open projects in the studio. Cross the three bridges to the workshop, observatory and lighthouse. You can also use the overview to access the portfolio without WebGL.
+
 ## Flying the mail route
 
 Open **Sky Courier** from any island. Hold the screen, Space or the up arrow to climb. Release to descend. Deliver at least eight of twelve letters by flying through the gold hoops. Center hits and consecutive deliveries earn bonus points. A storm hit costs one of three hearts. Press P or use the pause button to suspend a flight. Escape returns to the island. Flight is optional, including when reduced motion is enabled.

@@ -159,7 +159,6 @@ function keeper(
   sound: Soundscape | null,
   img: HTMLImageElement,
   dark: boolean,
-  greeting: number,
 ) {
   const phase = t % 18;
   const back = phase > 9;
@@ -176,10 +175,7 @@ function keeper(
   const walking = ramp(stride * 2) * ramp(10 - stride);
   const x = 603 + 292 * clamp((progress - 0.15) / 0.85);
   const y = 643 + 34 * ramp(progress * 4) + 18 * progress;
-  const wave = Math.max(
-    ramp((phase - 6.2) * 2) * ramp((9 - phase) * 2),
-    ramp(greeting * 3) * ramp((3.6 - greeting) * 2) * ramp(clock - 2),
-  );
+  const wave = ramp((phase - 6.2) * 2) * ramp((9 - phase) * 2);
   for (let i = 0; i <= 10; i++) {
     const at = 1.5 + 0.43 * i;
     if (crossing(back ? 18 - at : at))
@@ -314,7 +310,6 @@ export function drawIsland(
   dt: number,
   sound: Soundscape | null,
   img: HTMLImageElement | null,
-  greeting: number,
 ) {
   c.clearRect(0, -160, 1254, 1414);
   const { wind, phase } = climate;
@@ -322,10 +317,11 @@ export function drawIsland(
   if (id === 0) {
     smoke(c, t, wind, 803, 254);
     brook(c, t, wind);
-    if (greeting < 1.6) {
-      glow(c, 604, 416, 154 * (1 - greeting / 1.6), "#ffcb53b0");
+    // Outside in fair weather, inside after dark or while it rains.
+    if (img && !dark && ["clear", "cloudy"].includes(climate.sky)) {
+      const outing = t % (phase === "day" ? 67 : 104);
+      if (outing < 18) keeper(c, outing, dt, sound, img, phase === "sunset");
     }
-    if (img) keeper(c, t, dt, sound, img, dark, greeting);
   } else if (id === 1) {
     smoke(c, t, wind, 184, 348);
     rotor(c, drift);

@@ -27,11 +27,6 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
   const details = useRef<HTMLCanvasElement>(null);
   const island = useRef<HTMLDivElement>(null);
   const place = places[index];
-  const ring = useRef(false);
-  function knock() {
-    ring.current = true;
-    void sound.current?.cue("chime", 0.25, 0, 0.7);
-  }
   const [arrival, setArrival] = useState({ current: index, old: -1 });
   if (arrival.current !== index) setArrival({ current: index, old: arrival.current });
   const state = useEffectEvent(() => ({ index, climate, paused }));
@@ -53,7 +48,6 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
       flight = 0;
     let prev = state(),
       start = 0,
-      greeting = -10,
       dirty = true;
     const resize = () => {
       w = bg.clientWidth;
@@ -82,15 +76,7 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
       const changed = prev.index !== index;
       if (paused && !dirty && prev.paused && !changed && prev.climate === climate) return;
       if (changed) flight = ((index - prev.index + 4) % 4 === 3 ? -1 : 1) * w * 0.42;
-      if (changed) {
-        start = t;
-        greeting = -10;
-        ring.current = false;
-      }
-      if (ring.current) {
-        greeting = t;
-        ring.current = false;
-      }
+      if (changed) start = t;
       dirty = false;
       prev = current;
       if (!paused) {
@@ -116,7 +102,6 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
           paused ? 0 : dt,
           sound.current,
           piece.querySelector(".visit img"),
-          t - greeting,
         );
       }
       foreground(air, w, h, t, climate, drift, index);
@@ -156,15 +141,11 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
         <div key={place.id} className={"land " + place.art}>
           <button
             className="visit"
-            onClick={index === 0 && !paused ? knock : onEnter}
-            title={index === 0 && !paused ? "Ring the castle bell" : undefined}
+            onClick={onEnter}
             aria-label={
-              [
-                paused ? "Visit project workshop" : "Ring the castle bell",
-                "Enter the workshop",
-                "Visit the observatory",
-                "Open contact details",
-              ][index]
+              "Explore " +
+              ["the castle", "the workshop", "the observatory", "the lighthouse"][index] +
+              " in 3D"
             }
           >
             <Image

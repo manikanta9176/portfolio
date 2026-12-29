@@ -1,0 +1,279 @@
+.tour {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  color: #fff9e8;
+  background: #708cab;
+  overflow: hidden;
+  touch-action: none;
+}
+.tour > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline-offset: -4px;
+  touch-action: none;
+}
+.tour > canvas:active {
+  cursor: grabbing;
+}
+.tour .sky {
+  z-index: -1;
+}
+.tour button,
+.tour-actions span {
+  min-height: 44px;
+  padding: 0 18px;
+  gap: 8px;
+  background: #0a1d30db;
+  border-radius: 32px;
+  border: 1px solid #fff4;
+  color: #fff9e8;
+  font-size: 15px;
+  font-weight: 680;
+  box-shadow: 0 3px 12px #06132329;
+}
+.tour button:hover,
+.tour button[aria-pressed="true"] {
+  background: #284c5d;
+}
+.tour button[hidden] {
+  display: none;
+}
+.tour .bell {
+  position: absolute;
+  translate: -50% -50%;
+  background: #ffda91ed;
+  color: #4c2c0d;
+  border: 2px solid #fff6d9;
+  width: 44px;
+  padding: 0;
+  box-shadow:
+    0 0 0 6px #ffbe4e47,
+    0 3px 14px #3816008c;
+}
+.tour .bell:hover {
+  background: #fff0c7;
+}
+.hud,
+.hud div,
+.tour-actions,
+.welcome div,
+.route {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  justify-content: space-between;
+  padding: max(22px, env(safe-area-inset-top)) 3vw 44px;
+  background: linear-gradient(#07142299, transparent);
+  pointer-events: none;
+}
+.hud button {
+  pointer-events: auto;
+}
+.hud button[aria-pressed],
+.hud button[aria-label="Sky settings"] {
+  padding: 0;
+  width: 44px;
+}
+.hud strong {
+  font: 500 clamp(23px, 2.1vw, 37px)/1 var(--book);
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  text-shadow: 0 2px 9px #15110ce0;
+}
+.stick {
+  position: absolute;
+  bottom: max(32px, env(safe-area-inset-bottom));
+  left: 4vw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 116px;
+  height: 116px;
+  background: #0b223952;
+  border: 2px solid #fff9;
+  touch-action: none;
+}
+.stick span {
+  width: 43%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff9ead9;
+  box-shadow: 0 4px 16px #08142266;
+  pointer-events: none;
+}
+.tour-actions,
+.tour-hint,
+.welcome,
+.tour-status {
+  position: absolute;
+  bottom: max(60px, calc(28px + env(safe-area-inset-bottom)));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+.tour .tour-actions button:first-child,
+.tour .welcome button:first-child {
+  color: #112c43;
+  background: #ffdc97;
+}
+.tour-hint,
+.tour-status {
+  bottom: 20px;
+  background: #091729b5;
+  border-radius: 40px;
+  padding: 6px 14px;
+  pointer-events: none;
+}
+.tour-panel,
+.welcome {
+  width: min(92%, 520px);
+  color: #13283a;
+  background: #fff9edfa;
+  border: 1px solid #fffbec;
+  border-radius: 23px;
+  padding: 24px;
+  box-shadow: 0 18px 44px #0003;
+}
+.tour-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-height: 79dvh;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.tour-panel h2 {
+  margin-bottom: 10px;
+  font-size: 36px;
+}
+.tour-panel p {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.tour .route button {
+  justify-content: space-between;
+  min-height: 46px;
+  border: none;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  padding: 0;
+}
+.tour .route button:first-child {
+  flex: 1;
+}
+.tour .route button + button {
+  opacity: 0.75;
+  padding: 0 8px;
+  margin-left: 20px;
+  font-size: 14px;
+}
+.tour .route button:hover {
+  text-decoration: underline;
+}
+.route {
+  border-top: 1px solid #0f1c3822;
+}
+.tour-panel > button {
+  margin-top: 10px;
+}
+.welcome {
+  width: min(94%, 690px);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  background: #0b2038ef;
+  color: #fff9ed;
+  border-color: #fff4;
+}
+.welcome strong {
+  color: #ffdc97;
+}
+.welcome p {
+  font: 500 26px/1.12 var(--book);
+  margin: 8px 0 16px;
+}
+.welcome div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tour .welcome button {
+  font-size: 14px;
+  padding: 0 12px;
+}
+@media (max-width: 740px), (hover: none) {
+  .tour-hint,
+  .hud button span {
+    display: none;
+  }
+  .hud > button {
+    width: 44px;
+    padding: 0;
+  }
+  .hud div {
+    gap: 5px;
+  }
+  .hud strong {
+    position: static;
+    translate: none;
+    margin-right: auto;
+    font-size: 21px;
+    max-width: 28vw;
+  }
+  .tour .hud button:last-child {
+    padding-inline: 12px;
+  }
+  .tour-actions {
+    left: auto;
+    right: 4vw;
+    transform: none;
+    bottom: max(28px, env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: end;
+  }
+  .stick {
+    width: 104px;
+    height: 104px;
+  }
+  .welcome {
+    padding: 16px;
+  }
+  .welcome p {
+    font-size: 21px;
+    margin-bottom: 12px;
+  }
+  .tour .welcome button {
+    font-size: 13px;
+    min-height: 40px;
+  }
+}
+@media (max-height: 510px) {
+  .hud {
+    padding-top: 8px;
+  }
+  .welcome {
+    left: auto;
+    right: 2vw;
+    transform: none;
+    width: 42vw;
+    max-height: 68dvh;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  .welcome p {
+    font-size: 17px;
+  }
+  .tour .welcome button {
+    min-height: 34px;
+    font-size: 12px;
+  }
+}
