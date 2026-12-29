@@ -35,6 +35,14 @@ Drag to look around. Walk using the joystick, WASD, the arrow keys or a tap on t
 
 Light the fire in the great hall, visit the library for my story or open projects in the studio. Cross the three bridges to the workshop, observatory and lighthouse. You can also use the overview to access the portfolio without WebGL.
 
+## Weather and wildlife
+
+Choose **Sky settings → Use my location** to follow the local forecast, or keep Hyderabad as the default. The location is rounded to a tenth of a degree. The forecast refreshes every 30 minutes and when returning after a long absence. **Spring**, **Autumn**, **Drought**, **Rain**, **Storm** and **Snow** preview different conditions. Return to **Live** to restore the previous pond state.
+
+Choose **Enter castle → Visit pond**. Rain lifts the waterline, cold weather builds ice, and switching from snow to sunshine lets meltwater run into the pond. Try approaching the tree beside the pond when the flock takes shelter. Wind and running water respond to the weather and your distance from the spring.
+
+[The simulation](src/lib/habitat.ts) advances in fixed steps, with gusts, flock steering, perching, leaf fall and runoff shared between the overview and 3D tour. Seasonal colour is an estimate from latitude, date and temperature. The pond uses an accelerated water cycle for this fictional garden. It starts fresh on reload. No location history is saved.
+
 ## Flying the mail route
 
 Open **Sky Courier** from any island. Hold the screen, Space or the up arrow to climb. Release to descend. Deliver at least eight of twelve letters by flying through the gold hoops. Center hits and consecutive deliveries earn bonus points. A storm hit costs one of three hearts. Press P or use the pause button to suspend a flight. Escape returns to the island. Flight is optional, including when reduced motion is enabled.

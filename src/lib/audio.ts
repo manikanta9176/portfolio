@@ -99,7 +99,9 @@ export class Soundscape {
       this.calls.get("birds")?.gain.setTargetAtTime(0, this.context.currentTime, 0.16);
     if (sky !== "storm")
       this.calls.get("thunder")?.gain.setTargetAtTime(0, this.context.currentTime, 0.3);
+    this.lastWater = -1;
     const level = reading ? 0.38 : 1;
+    this.ambientLevel = level;
     this.mix = {
       plane: this.mix.plane,
       rail: rail * level,
@@ -113,6 +115,23 @@ export class Soundscape {
       this.levels.get(id)?.gain.setTargetAtTime(this.mix[id], this.context.currentTime, 0.55);
       if (this.enabled && this.mix[id]) void this.layer(id);
     }
+  }
+
+  private lastWater = -1;
+  private ambientLevel = 1;
+  environment(gust: number, flow: number, proximity: number) {
+    if (!this.audible) return;
+    const wind = Math.min(0.43, 0.035 + Math.sqrt(gust) * 0.095) * this.ambientLevel;
+    if (Math.abs(wind - this.mix.wind) > 0.014) {
+      this.mix.wind = wind;
+      this.levels.get("wind")?.gain.setTargetAtTime(wind, this.context.currentTime, 0.24);
+    }
+    const amount = Math.min(0.49, proximity * (0.032 + flow * 0.31)) * this.ambientLevel;
+    if (Math.abs(this.lastWater - amount) < 0.012) return;
+    this.lastWater = amount;
+    this.mix.stream = amount;
+    if (amount > 0) void this.layer("stream");
+    this.levels.get("stream")?.gain.setTargetAtTime(amount, this.context.currentTime, 0.38);
   }
 
   setActive(enabled: boolean, hidden = document.hidden) {

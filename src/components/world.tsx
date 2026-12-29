@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { Habitat } from "@/lib/habitat";
 import { Soundscape } from "@/lib/audio";
 import { Icon } from "./icons";
 import { Scene, places } from "./scene";
@@ -45,6 +46,7 @@ export default function World(pages: Pages) {
   const [soundOn, setSoundOn] = useState(false);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [notice, setNotice] = useState("");
+  const [habitat] = useState(() => new Habitat());
   const weather = useClimate();
   const { climate, reading, local, preset, time } = weather;
   const sound = useRef<Soundscape | null>(null);
@@ -175,6 +177,7 @@ export default function World(pages: Pages) {
       {tour ? (
         <Explorer
           index={index}
+          habitat={habitat}
           climate={climate}
           blocked={!!panel}
           still={!!paused}
@@ -230,6 +233,7 @@ export default function World(pages: Pages) {
           <div className="stage">
             <Scene
               index={index}
+              habitat={habitat}
               climate={climate}
               paused={!!paused || panel === "game"}
               sound={sound}

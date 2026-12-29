@@ -1,3 +1,4 @@
+import type { Habitat } from "./habitat";
 import type { Climate } from "@/lib/weather";
 import type { Soundscape } from "./audio";
 
@@ -28,11 +29,11 @@ export function clouds() {
   });
 }
 
-function bird(c: Context, x: number, y: number, scale: number, beat: number) {
+function bird(c: Context, x: number, y: number, scale: number, flap: number, bank: number) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
-  const flap = sin(beat) * 5;
+  c.rotate(bank);
   for (const side of [-1, 1]) {
     c.save();
     c.scale(side, 1);
@@ -51,25 +52,21 @@ function bird(c: Context, x: number, y: number, scale: number, beat: number) {
 
 export function makeSky() {
   const tiles = clouds();
-  let lastCall = -100,
-    lastStorm = -100;
-  let drift = 0;
   return function paint(
     c: Context,
     w: number,
     h: number,
     t: number,
-    dt: number,
     climate: Climate,
     offset: number,
     audio: Soundscape | null,
-    moving: boolean,
+    habitat: Habitat,
   ) {
     c.clearRect(0, 0, w, h);
-    const { sky, wind, phase, cloud } = climate;
+    const { sky, phase, cloud } = climate;
     const night = phase === "night";
     const wet = sky === "rain" || sky === "storm";
-    drift += wind * dt * (1 + 0.26 * sin(1.7 * t));
+    const { drift, flash, strike } = habitat;
     if (night && !wet) {
       for (let i = 1; i < 125; i++) {
         c.globalAlpha = (0.5 + 0.4 * sin(t * 1.5 + i * 42)) * (1 - cloud * 0.5);
@@ -82,8 +79,8 @@ export function makeSky() {
           c.fillRect(x, y - 3, 2, 8);
         }
       }
-      const u = fract(t / 13);
-      if (u < 0.09) {
+      const u = habitat.meteor * 0.09;
+      if (u >= 0 && u < 0.09) {
         c.globalAlpha = sin((u / 0.09) * PI);
         for (let j = 0; j < 16; j++)
           c.fillRect(w * (0.74 - u * 3) + j * 4, h * (0.14 + u * 2) - j * 2, 4, 2);
@@ -114,44 +111,31 @@ export function makeSky() {
       c.drawImage(tiles[i % tiles.length], cx, cy, size, size * 0.31);
     }
     c.globalAlpha = 1;
-    if (!wet && !night && sky !== "snow") {
-      const travel = fract(0.45 + t / 24);
-      const px = wind > 0 ? travel : 1 - travel;
-      const scale = Math.max(0.85, Math.min(w / 640, 1.75));
-      c.fillStyle = "#222942";
-      for (let i = 0; i < 5; i++) {
-        const bx = w * (px * 1.35 - 0.15) - Math.sign(wind) * i * 22 * scale;
-        const by =
-          h *
-            (w <= h
-              ? 0.489 + 0.015 * sin(t * 0.49) + rand(i + 50) * 0.022
-              : 0.132 + 0.019 * sin(t * 0.49) + rand(i + 50) * 0.044) +
-          cos(t * 2 + i * 3) * 5;
-        bird(c, bx, by, scale * (0.68 + rand(i) * 0.5), t * 7 + i * 3);
-      }
-      if (moving && audio?.audible && t - lastCall > 10 && px > 0.18 && px < 0.9) {
-        lastCall = t;
-        void audio.cue("birds", px * 2 - 1, 0, 0.91 + 0.19 * rand(floor(t)));
-      }
+    const scale = Math.max(0.84, Math.min(w / 670, 1.67));
+    c.fillStyle = night ? "#111934" : "#242939";
+    for (const a of habitat.birds) {
+      const x = w * (0.5 + a.x / 32) + offset * 0.45;
+      const y = h * ((w <= h ? 0.49 : 0.17) + (5.6 - a.y) * 0.028) + a.z * 1.3;
+      c.globalAlpha = Math.min(1, Math.max(0, ((1 - a.fold) * (a.y - 1.9)) / 1.5));
+      bird(c, x, y, scale * (0.57 + a.z * 0.043), 5 * sin(a.flap) * (1 - a.glide), a.bank);
     }
-    if (sky !== "storm") lastStorm = -100;
-    if (sky === "storm") {
-      if (moving && t - lastStorm > 17) {
-        lastStorm = t;
-        void audio?.cue("thunder", 0.3, 0.75);
-      }
-      const age = t - lastStorm;
-      if (age < 0.6) {
-        c.fillStyle = "rgba(212,213,255," + 0.23 * (1 - age / 0.6) + ")";
-        c.fillRect(0, 0, w, h);
-        c.strokeStyle = "rgba(255,255,255," + (1 - age / 0.6) + ")";
-        c.lineWidth = 2;
-        c.beginPath();
-        c.moveTo(w * 0.75, 0);
-        for (let j = 1; j < 20; j++)
-          c.lineTo(w * (0.75 - j * 0.008 + rand(j + lastStorm) * 0.024), j * h * 0.024);
-        c.stroke();
-      }
+    c.globalAlpha = 1;
+    if (habitat.call)
+      void audio?.cue("birds", habitat.call.x / 16, 0, 0.93 + habitat.call.y * 0.018);
+    if (habitat.thunder) void audio?.cue("thunder", strike * 2 - 1, habitat.thunder);
+    if (flash > 0) {
+      c.save();
+      c.globalAlpha = flash;
+      c.fillStyle = "#d4d5ff40";
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#f9fcff";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(w * strike, 0);
+      for (let j = 1; j < 20; j++)
+        c.lineTo(w * (strike - j * 0.005 + rand(j + strike) * 0.027), j * h * 0.024);
+      c.stroke();
+      c.restore();
     }
   };
 }
@@ -162,14 +146,21 @@ export function foreground(
   h: number,
   t: number,
   climate: Climate,
-  drift: number,
+  habitat: Habitat,
   island: number,
 ) {
   c.clearRect(0, 0, w, h);
-  const { wind, sky, intensity } = climate;
+  const { sky, intensity } = climate;
+  const { drift, wind, autumn, blossom, gust } = habitat;
   const snow = sky === "snow",
     rain = sky === "rain" || sky === "storm";
-  const count = rain ? Math.floor(w * 0.32 * intensity) : snow ? 150 : 25;
+  const count = rain
+    ? Math.floor(w * 0.32 * intensity)
+    : snow
+      ? 160 * intensity
+      : climate.phase === "night"
+        ? 0
+        : (5 + 52 * autumn + 32 * blossom) * Math.min(1.6, gust * 0.23);
   for (let i = 0; i < count; i++) {
     const depth = 0.5 + rand(i + 39);
     const x = fract(rand(i) + drift * depth * (rain ? 0.12 : 0.048)) * (w + 80) - 40;
@@ -183,14 +174,24 @@ export function foreground(
       c.stroke();
     } else if (snow) {
       c.fillStyle = "#ffffffce";
-      c.fillRect(x + sin(i + t) * 14, y, depth * 3, depth * 3);
+      c.beginPath();
+      c.arc(x + sin(i + t) * 14, y, depth * 1.6, 0, 2 * PI);
+      c.fill();
     } else {
       c.save();
+      if (w < h ? y < h * 0.42 : x < w * 0.49) c.globalAlpha = 0.35;
       c.translate(x, y + sin(t * 1.8 + i) * 20);
       c.rotate(cos(t * 2 + i));
-      c.fillStyle = island === 2 ? "#ff94c6cf" : i % 2 ? "#8cb627bc" : "#fffcdcbd";
+      c.fillStyle =
+        autumn > 0.23
+          ? ["#bc4223", "#ed8922", "#b45e19"][i % 3]
+          : blossom > 0.25 || island === 2
+            ? "#ffb0cbe3"
+            : i % 2
+              ? "#8cb627bc"
+              : "#fffcdcbd";
       c.beginPath();
-      c.ellipse(0, 0, depth * 3.6, 1.1 + cos(i + t * 4), 0, 0, PI * 2);
+      c.ellipse(0, 0, depth * (3.6 + autumn * 2.4), 1.1 + autumn + cos(i + t * 4), 0, 0, PI * 2);
       c.fill();
       c.restore();
     }

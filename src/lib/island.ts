@@ -1,3 +1,4 @@
+import type { Habitat } from "./habitat";
 import type { Soundscape } from "./audio";
 import type { Climate } from "./weather";
 
@@ -36,10 +37,11 @@ function smoke(c: Brush, t: number, wind: number, x: number, y: number) {
 
 // Trace bundles of falling water. Successive sections of a filament share
 // the same release time, with gravity stretching the foam as it falls.
-function brook(c: Brush, t: number, wind: number) {
+function brook(c: Brush, t: number, wind: number, flow: number) {
+  const width = 30 + flow * 60;
   c.save();
   c.lineCap = "round";
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 65 + 165 * flow; i++) {
     const u = fract(i * 0.618);
     const age = fract(t * (0.92 + 0.14 * u) + i * 0.754);
     c.beginPath();
@@ -47,8 +49,8 @@ function brook(c: Brush, t: number, wind: number) {
       const a = age + j * 0.009;
       const y = 750 + 168 * a + 410 * a * a;
       const x =
-        210 +
-        70 * u -
+        245 +
+        width * (u - 0.5) -
         41 * (1 - Math.exp(-a * 7)) +
         wind * 11 * a * a +
         (u - 0.5) * 25 * a +
@@ -56,14 +58,14 @@ function brook(c: Brush, t: number, wind: number) {
         1.4 * cos(37 * a + 17 * i);
       c.lineTo(x, y);
     }
-    c.lineWidth = 1 + 4 * fract(i * 0.19);
-    c.globalAlpha = 0.31 * sin(PI * age) ** 0.4;
+    c.lineWidth = 1 + (2 + 3 * flow) * fract(i * 0.19);
+    c.globalAlpha = (0.13 + 0.18 * flow) * sin(PI * age) ** 0.4;
     c.strokeStyle = i % 6 ? "#f6feff" : "#5585a6";
     c.stroke();
   }
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 20 + flow * 38; i++) {
     const a = fract(i * 0.618 + t * 0.73);
-    c.globalAlpha = 0.42 * sin(PI * a);
+    c.globalAlpha = (0.15 + 0.26 * flow) * sin(PI * a);
     c.fillStyle = "#ddfcff";
     c.beginPath();
     c.ellipse(
@@ -160,7 +162,7 @@ function keeper(
   img: HTMLImageElement,
   dark: boolean,
 ) {
-  const phase = t % 18;
+  const phase = t;
   const back = phase > 9;
   const clock = back ? 18 - phase : phase;
   const open = ramp((clock - 0.7) / 0.84) - ramp((clock - 2.28) / 0.65);
@@ -306,25 +308,37 @@ export function drawIsland(
   id: number,
   t: number,
   climate: Climate,
-  drift: number,
+  habitat: Habitat,
   dt: number,
   sound: Soundscape | null,
   img: HTMLImageElement | null,
 ) {
   c.clearRect(0, -160, 1254, 1414);
-  const { wind, phase } = climate;
+  const { phase } = climate;
+  const { wind, autumn, blossom, gust, water } = habitat;
+  const colour = Math.max(autumn, 0.43 * clamp((climate.temperature - 30) / 9) * (1 - water.wet));
+  if (img?.naturalWidth && (colour > 0.01 || blossom > 0.01 || water.snow > 0.01)) {
+    const masks = seasonMasks(img);
+    c.save();
+    for (const [mask, strength] of [
+      [masks.gold, colour],
+      [masks.pink, blossom * 0.8],
+      [masks.frost, water.snow],
+    ] as const) {
+      if (strength < 0.01) continue;
+      c.globalAlpha = strength * (phase === "night" ? 0.62 : 1);
+      c.drawImage(mask, 0, 0, 1254, 1254);
+    }
+    c.restore();
+  }
   const dark = phase === "night";
   if (id === 0) {
     smoke(c, t, wind, 803, 254);
-    brook(c, t, wind);
-    // Outside in fair weather, inside after dark or while it rains.
-    if (img && !dark && ["clear", "cloudy"].includes(climate.sky)) {
-      const outing = t % (phase === "day" ? 67 : 104);
-      if (outing < 18) keeper(c, outing, dt, sound, img, phase === "sunset");
-    }
+    brook(c, habitat.time, wind, habitat.flow);
+    if (img && habitat.outing >= 0) keeper(c, habitat.outing, dt, sound, img, phase === "sunset");
   } else if (id === 1) {
     smoke(c, t, wind, 184, 348);
-    rotor(c, drift);
+    rotor(c, habitat.spin);
   } else if (id === 2) {
     glow(c, 155, 65, 32 + 12 * cos(2 * t), "#b9efffac");
   } else {
@@ -350,7 +364,14 @@ export function drawIsland(
     );
     if (dark) glow(c, x, y, 17, "#ffdf82cb");
   });
-  for (let i = 0; i < 22; i++) {
+  const insects =
+    dark && climate.temperature > 14 && gust < 6 && !water.snow && climate.precipitation === 0;
+  const count = insects
+    ? 16
+    : dark || water.snow > 0.25
+      ? 0
+      : (2 + 28 * autumn + 18 * blossom) * Math.min(gust * 0.28, 1.85);
+  for (let i = 0; i < count; i++) {
     const a = fract(0.135 * t + i * 0.618);
     c.save();
     c.translate(
@@ -358,13 +379,20 @@ export function drawIsland(
       349 + 96 * sin(i) + 485 * a + 27 * sin(21 * a + i),
     );
     c.rotate(21 * a);
-    c.globalAlpha = 0.86 * sin(PI * a);
-    c.fillStyle = id === 2 ? "#ffc9dc" : i % 2 ? "#afb438" : "#758030";
+    c.globalAlpha = insects ? 0 : 0.86 * sin(PI * a);
+    c.fillStyle =
+      autumn > 0.25
+        ? ["#ec7723", "#cb4522", "#efb631"][i % 3]
+        : blossom > 0.2 || id === 2
+          ? "#ffc9dc"
+          : i % 2
+            ? "#afb438"
+            : "#758030";
     c.beginPath();
     c.ellipse(0, 0, 8, 1 + 3 * Math.abs(cos(15 * a)), 0, 0, 2 * PI);
     c.fill();
     c.restore();
-    if (dark) {
+    if (insects) {
       glow(
         c,
         130 + fract(0.618 * i) * 987 + cos(t + i) * 54,
@@ -374,4 +402,57 @@ export function drawIsland(
       );
     }
   }
+}
+
+// Cache masks from the island silhouette once. Only vegetation changes
+// colour, and snow collects most on bright, upward-facing edges.
+type Masks = { gold: HTMLCanvasElement; pink: HTMLCanvasElement; frost: HTMLCanvasElement };
+const cache = new WeakMap<HTMLImageElement, Masks>();
+function seasonMasks(img: HTMLImageElement) {
+  const cached = cache.get(img);
+  if (cached) return cached;
+  const n = 640;
+  const layer = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = n;
+    return c;
+  };
+  const gold = layer(),
+    pink = layer(),
+    frost = layer();
+  const ctx = gold.getContext("2d")!;
+  ctx.drawImage(img, 0, 0, n, n);
+  const pixels = ctx.getImageData(0, 0, n, n);
+  const fall = ctx.createImageData(n, n),
+    spring = ctx.createImageData(n, n),
+    snow = ctx.createImageData(n, n);
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const r = data[i],
+      g = data[i + 1],
+      b = data[i + 2];
+    const plant = ramp((g - b - 5) / 21) * ramp((g - r + 18) / 21);
+    const light = clamp((r + g * 2 + b) / 540);
+    const edge = data[i - 4 * n + 3] === 0 ? 1 : 0;
+    const warm = clamp(0.5 + 0.23 * sin((i % 2560) * 0.021) + 0.23 * cos((i / (4 * n)) * 0.057));
+    fall.data[i] = g * 1.48 + 25;
+    fall.data[i + 1] = g * (0.36 + warm * 0.54);
+    fall.data[i + 2] = b * 0.64;
+    fall.data[i + 3] = plant * data[i + 3];
+    spring.data[i] = g * 1.32 + 70;
+    spring.data[i + 1] = g + 22;
+    spring.data[i + 2] = g * 0.93 + 62;
+    spring.data[i + 3] = plant * data[i + 3] * ramp((g - 69) / 84) * warm;
+    snow.data[i] = 143 + light * 149;
+    snow.data[i + 1] = 167 + light * 119;
+    snow.data[i + 2] = 196 + light * 91;
+    snow.data[i + 3] = data[i + 3] * clamp(edge + 0.91 * plant + 0.52 * light ** 2);
+  }
+  ctx.putImageData(fall, 0, 0);
+  pink.getContext("2d")!.putImageData(spring, 0, 0);
+  frost.getContext("2d")!.putImageData(snow, 0, 0);
+  const masks = { gold, pink, frost };
+  cache.set(img, masks);
+  return masks;
 }

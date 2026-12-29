@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import { home, sunlight, type Forecast, type Climate, type Place } from "@/lib/weather";
+import { foliage, home, sunlight, type Forecast, type Climate, type Place } from "@/lib/weather";
 
 export const previews = {
   Live: null,
   Sunrise: ["dawn", "clear"],
   Sunny: ["day", "clear"],
+  Spring: ["day", "clear"],
+  Autumn: ["day", "cloudy"],
+  Drought: ["day", "clear"],
   Sunset: ["sunset", "cloudy"],
   Night: ["night", "clear"],
   Rain: ["day", "rain"],
@@ -36,7 +39,13 @@ export function useClimate() {
   useEffect(() => {
     let timer: number;
     const controller = new AbortController();
+    let refreshing = false;
+    let last = 0;
     async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      last = Date.now();
+      clearTimeout(timer);
       try {
         const res = await fetch("/api/weather?lat=" + place.lat + "&lon=" + place.lon, {
           signal: controller.signal,
@@ -54,10 +63,17 @@ export function useClimate() {
           setReading(null);
           timer = window.setTimeout(refresh, 300000);
         }
+      } finally {
+        refreshing = false;
       }
     }
+    function resume() {
+      if (!document.hidden && Date.now() - last > 900000) void refresh();
+    }
+    document.addEventListener("visibilitychange", resume);
     refresh();
     return () => {
+      document.removeEventListener("visibilitychange", resume);
       controller.abort();
       clearTimeout(timer);
     };
@@ -92,14 +108,53 @@ export function useClimate() {
   const demo = previews[preset];
   const phase = demo?.[0] ?? (now ? sunlight(now, place) : "day");
   const sky = demo?.[1] ?? reading?.sky ?? "clear";
-  const speed = demo ? (sky === "storm" ? 9 : 3) : (reading?.wind ?? 2);
-  const dir = !demo && reading && reading.direction < 180 ? -1 : 1;
+  const speed = demo
+    ? sky === "storm"
+      ? 12
+      : preset === "Autumn"
+        ? 6
+        : sky === "rain"
+          ? 5
+          : 3
+    : (reading?.wind ?? 2);
+  const temperature = demo
+    ? sky === "snow"
+      ? -5
+      : preset === "Drought"
+        ? 39
+        : preset === "Autumn"
+          ? 11
+          : phase === "night"
+            ? 9
+            : 20
+    : (reading?.temperature ?? 18);
+  const precipitation = demo
+    ? sky === "snow"
+      ? 1.6
+      : sky === "storm"
+        ? 9
+        : sky === "rain"
+          ? 3
+          : 0
+    : (reading?.precipitation ?? 0);
+  const leaves = now ? foliage(now, place.lat, temperature) : { autumn: 0, blossom: 0 };
+  // Convert a meteorological bearing (where wind comes from) to screen drift.
+  const bearing = ((demo ? 270 : (reading?.direction ?? 270)) * Math.PI) / 180;
+  const airflow = Math.min(2.5, Math.sqrt(speed) * 0.58);
   const climate: Climate = {
     phase,
     sky,
-    wind: dir * (0.55 + Math.min(10, speed) * 0.16),
+    speed,
+    temperature,
+    precipitation,
+    preview: !!demo,
+    source: demo ? "preview" : place.lat + "," + place.lon,
+    autumn: demo ? Number(preset === "Autumn") : leaves.autumn,
+    blossom: demo ? Number(preset === "Spring") : leaves.blossom,
+    wind: -Math.sin(bearing) * airflow,
+    depthWind: Math.cos(bearing) * airflow,
     cloud: demo ? (sky === "clear" ? 0.1 : 0.8) : (reading?.cloud ?? 0.25),
-    intensity: demo ? 1 : Math.min(1.5, 0.45 + (reading?.precipitation ?? 0) * 0.5),
+    intensity: Math.min(1.5, 0.18 + Math.sqrt(precipitation) * 0.49),
   };
   return { climate, time, local, locationNote, locate, reading, offline, preset, setPreset };
 }
@@ -113,11 +168,13 @@ export function WeatherControls({ weather }: { weather: ReturnType<typeof useCli
         {local ? "Your location" : "Hyderabad, India"} · {time} {local ? "" : "IST"}
       </p>
       <p>
-        {reading
-          ? `${reading.temperature}°C · ${reading.sky} · ${Math.round(reading.wind * 3.6)} km/h wind`
-          : offline
-            ? "Forecast unavailable. The sky still follows local daylight."
-            : "Checking weather…"}
+        {preset !== "Live"
+          ? `${preset} preview · ${weather.climate.temperature}°C · ${Math.round(weather.climate.speed * 3.6)} km/h wind`
+          : reading
+            ? `${reading.temperature}°C · ${reading.sky} · ${Math.round(reading.wind * 3.6)} km/h wind`
+            : offline
+              ? "Forecast unavailable. The sky still follows local daylight."
+              : "Checking weather…"}
       </p>
       <div className="presets">
         {(Object.keys(previews) as Preset[]).map((name) => (
@@ -126,7 +183,7 @@ export function WeatherControls({ weather }: { weather: ReturnType<typeof useCli
           </button>
         ))}
       </div>
-      <p>Live follows local daylight and weather. Choose a scene to preview it.</p>
+      <p>Live follows the forecast and local seasons. Try Snow, then Sunny to watch the thaw.</p>
       <button
         className="secondary"
         onClick={locate}

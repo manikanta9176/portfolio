@@ -1,7 +1,8 @@
+import { pond, type Habitat } from "../lib/habitat";
 import * as T from "three";
 import { buildKeep } from "./architecture";
 import { resident } from "./mani";
-import { clear, distance, locationAt, route, stops, type Point } from "./map";
+import { clear, distance, locationAt, route, stops, pondStop, type Point } from "./map";
 import { greeting, type Greeting } from "./dialogue";
 import type { Climate } from "../lib/weather";
 import type { Soundscape } from "../lib/audio";
@@ -22,6 +23,7 @@ export type View = {
 };
 export type Options = {
   climate: Climate;
+  habitat: Habitat;
   blocked: boolean;
   still: boolean;
   audio: Soundscape | null;
@@ -34,6 +36,7 @@ function angle(a: number, b: number, s: number) {
 }
 const inside = ({ x, z }: Point) => Math.abs(x) < 10 && z < 0 && z > -10;
 const locations: Record<string, [string, Destination]> = {
+  "Garden pond": ["Change weather", "weather"],
   Studio: ["View my projects", "work"],
   Library: ["Read my story", "about"],
   Workshop: ["Play Sky Courier", "game"],
@@ -108,6 +111,15 @@ export function explore(
     }),
   );
   showers.frustumCulled = false;
+  flakes.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+     diffuseColor.a*=1.-smoothstep(.17,.5,length(gl_PointCoord-.5));
+     #include <opaque_fragment>
+    `,
+    );
+  };
   scene.add(flakes, showers);
   const start = stops[initial ? initial + 3 : 0];
   const user = { x: start.x, z: start.z };
@@ -212,7 +224,7 @@ export function explore(
       user.x = dest.x;
       user.z = dest.z;
       yaw = 0;
-      pitch = inside(dest) ? 0 : 0.1;
+      pitch = dest === pondStop ? -0.21 : inside(dest) ? 0 : 0.1;
       if (!index) frontView();
       return;
     }
@@ -327,6 +339,7 @@ export function explore(
       delta = Math.min(d, delta * (trail.length > 16 ? 1.7 : 1));
     } else if (destination >= 0) {
       yaw = angle(yaw, 0, dt * 6);
+      if (stops[destination] === pondStop) pitch = angle(pitch, -0.21, dt * 6);
       turn += dt;
       if (turn > 1) {
         if (!destination && distance(user, stops[0]) < 0.4) {
@@ -363,7 +376,7 @@ export function explore(
     const responding = called || chat !== null;
     // Leave the path to the fireplace free as the guest enters. Approach
     // side rooms through their archways, returning to the hall between visits.
-    const crossing = clock % 48 > 33;
+    const crossing = current.habitat.crossing;
     const desk = theme === "day" || theme === "dawn";
     const side = theme === "dawn" ? -1 : 1;
     const home = desk ? { x: side * (crossing ? 6.45 : 2.19), z: -4.89 } : { x: -0.96, z: -7.37 };
@@ -448,13 +461,31 @@ export function explore(
     last = ms;
     time += dt;
     if (!current.still) clock += dt;
-    const { sky, phase, wind } = current.climate;
+    const { sky, phase, intensity, cloud } = current.climate;
+    const h = current.habitat;
+    h.step(dt, current.climate, user, current.still);
+    const { wind } = h;
     const wet = sky === "rain" || sky === "storm",
       night = phase === "night",
       snow = sky === "snow";
     routine(dt);
     steer(dt);
     const indoor = inside(user) || worldInside(user);
+    world.pond(h, current.climate);
+    world.nature(h, current.climate, indoor);
+    const range = distance(user, pond);
+    current.audio?.environment(h.gust, h.flow, indoor ? 0 : clamp((19 - range) / 15, 0, 1));
+    if (h.thunder) void current.audio?.cue("thunder", h.strike * 2 - 1, h.thunder);
+    if (h.call && !indoor && distance(h.call, user) < 22) {
+      const dx = h.call.x - user.x,
+        dz = h.call.z - user.z;
+      void current.audio?.cue(
+        "birds",
+        (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / 11,
+        0,
+        0.91 + h.call.y * 0.021,
+      );
+    }
     // Avoid rendering the rig behind a closed facade or from distant islands.
     mani.body.visible = inside(user) || (openness > 0 && distance(user, host) < 24 && user.z >= 0);
 
@@ -470,10 +501,10 @@ export function explore(
       marker.style.top = (1 - projected.y) * 50 + "%";
     } else marker.hidden = true;
     const light = night ? 0.19 : wet ? 0.46 : phase === "day" ? 1 : 0.79;
-    sun.intensity = (indoor ? 0.14 : 2.12) * light;
+    sun.intensity = (indoor ? 0.14 : 2.12) * light * (1 - 0.34 * cloud);
     sun.color.set(phase === "day" ? "#fff2d9" : night ? "#91afff" : "#ffb363");
     ambient.color.set(night ? "#a8bdff" : "#fff5eb");
-    ambient.intensity = indoor ? 1.16 : night ? 0.48 : 1.43;
+    ambient.intensity = (indoor ? 1.16 : night ? 0.48 : 1.43) + h.flash * (indoor ? 0.29 : 1.65);
     mist.color.set(night ? "#333754" : "#d7e1ed");
     mist.density = sky === "fog" ? 0.054 : wet ? 0.024 : 0.012;
     hallLight.intensity = night ? 19 : 14;
@@ -485,18 +516,27 @@ export function explore(
     hearth.intensity = fire.visible
       ? 8.8 + Math.sin(clock * 9) * 0.88 + Math.cos(clock * 14) * 0.51
       : 0;
-    rotor.rotation.z -= current.still ? 0 : dt * wind * 0.56;
+    rotor.rotation.z = -h.spin * 0.56;
     beam.rotation.y = clock;
     beam.visible = night || wet;
     flakes.visible = snow && !indoor;
     showers.visible = wet && !indoor;
     if (flakes.visible || showers.visible) {
       const effect = snow ? flakes : showers;
+      const dx = camera.position.x - effect.position.x,
+        dz = camera.position.z - effect.position.z;
       effect.position.copy(camera.position);
+      effect.geometry.setDrawRange(
+        0,
+        Math.round(420 * Math.min(1, 0.76 * intensity)) * (wet ? 2 : 1),
+      );
       for (let i = 0; i < drops.length; i += 3) {
         if (!current.still) {
-          drops[i] += dt * wind;
-          drops[i + 1] -= dt * (snow ? 1.8 : 14);
+          drops[i] += dt * wind - (Math.abs(dx) < 5 ? dx : 0);
+          drops[i + 2] += dt * h.depthWind - (Math.abs(dz) < 5 ? dz : 0);
+          if (Math.abs(drops[i + 2]) > 10) drops[i + 2] -= 20 * Math.sign(drops[i + 2]);
+          if (Math.abs(drops[i]) > 10) drops[i] -= 20 * Math.sign(drops[i]);
+          drops[i + 1] -= dt * (snow ? 1.42 + 0.29 * Math.sin(i + h.time) : 14);
         }
         if (drops[i + 1] < -3) {
           drops[i + 1] = 8;
@@ -509,7 +549,7 @@ export function explore(
           lines[k + 2] = drops[i + 2];
           lines[k + 3] = drops[i] - 0.017 * wind;
           lines[k + 4] = drops[i + 1] + 0.24;
-          lines[k + 5] = drops[i + 2];
+          lines[k + 5] = drops[i + 2] - 0.017 * h.depthWind;
         }
       }
       effect.geometry.attributes.position.needsUpdate = true;
@@ -572,8 +612,14 @@ export function explore(
       dismiss();
       const mats = new Set<T.Material>();
       scene.traverse((m) => {
-        if (m instanceof T.Mesh || m instanceof T.Points || m instanceof T.LineSegments) {
-          m.geometry.dispose();
+        if (
+          m instanceof T.Mesh ||
+          m instanceof T.Points ||
+          m instanceof T.LineSegments ||
+          m instanceof T.Sprite
+        ) {
+          if (m instanceof T.InstancedMesh) m.dispose();
+          if (!(m instanceof T.Sprite)) m.geometry.dispose();
           mats.add(m.material);
         }
       });

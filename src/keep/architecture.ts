@@ -1,3 +1,6 @@
+import { orchard } from "./grove";
+import { spring } from "./pond";
+import { landscape } from "./nature";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { flames } from "./fire";
@@ -92,7 +95,8 @@ export function buildKeep(scene: T.Scene) {
       const a = (i / 11) * PI;
       const tx = x + cos(a) * (r - 1.18),
         tz = z + sin(a) * (r - 1.18);
-      if (Math.abs(tz - 6) < 2.1 || Math.abs(tx) < 2.1) continue;
+      if ((tz > 10 && Math.abs(tx + 6.7) < 2.75) || Math.abs(tz - 6) < 2.1 || Math.abs(tx) < 2.1)
+        continue;
       tree(tx, tz, 0.54 + random() * 0.84);
     }
   }
@@ -344,6 +348,22 @@ export function buildKeep(scene: T.Scene) {
   cone.position.z = 13;
   cone.rotation.x = -PI / 2;
   beam.add(cone);
+  orchard(b);
+  const pond = spring(b);
+  const nature = landscape(b);
   b.bake();
-  return { b, leaves, fire, rotor, beam, hallLight, entryLight, hearth, switchFace, lampMat };
+  return {
+    b,
+    pond,
+    nature,
+    leaves,
+    fire,
+    rotor,
+    beam,
+    hallLight,
+    entryLight,
+    hearth,
+    switchFace,
+    lampMat,
+  };
 }

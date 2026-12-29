@@ -42,4 +42,25 @@ export type Climate = {
   wind: number;
   cloud: number;
   intensity: number;
+  speed: number;
+  depthWind: number;
+  temperature: number;
+  precipitation: number;
+  autumn: number;
+  blossom: number;
+  source: string;
+  preview: boolean;
 };
+
+// Use a continuous annual cycle rather than switching leaf colours at a
+// calendar boundary. Shift the cycle by half a year south of the equator.
+export function foliage(now: Date, lat: number, temperature: number) {
+  const day = (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 1)) / 86400000;
+  const theta = (2 * Math.PI * (day - 105)) / 365.25 + (lat < 0 ? Math.PI : 0);
+  const temperate = Math.min(1, Math.max(0, (Math.abs(lat) - 16) / 22));
+  const cool = Math.min(1, Math.max(0, (29 - temperature) / 13));
+  const autumn = temperate * cool * Math.max(0, -Math.cos(theta)) ** 3;
+  const blossom =
+    temperate * Math.min(1, Math.max(0, temperature / 9)) * Math.max(0, Math.cos(theta)) ** 4;
+  return { autumn, blossom };
+}

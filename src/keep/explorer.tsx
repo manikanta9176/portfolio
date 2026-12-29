@@ -2,14 +2,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Icon } from "@/components/icons";
 import type { Soundscape } from "@/lib/audio";
+import type { Habitat } from "@/lib/habitat";
 import type { Climate } from "@/lib/weather";
 import { explore, type Destination, type View } from "./engine";
 import { lines } from "./dialogue";
-import { stops } from "./map";
+import { pondStop, stops } from "./map";
 import "./explorer.css";
 
 type Props = {
   index: number;
+  habitat: Habitat;
   climate: Climate;
   blocked: boolean;
   still: boolean;
@@ -61,6 +63,7 @@ export default function Explorer(props: Props) {
         const { props: p, menu } = state.current;
         return {
           climate: p.climate,
+          habitat: p.habitat,
           still: p.still,
           audio: p.sound.current,
           blocked: p.blocked || menu,
@@ -275,6 +278,11 @@ export default function Explorer(props: Props) {
                 {(!view.open || view.canClose) && (
                   <button onClick={() => run.current?.door(!view.open)}>
                     {view.open ? "Close doors" : "Open doors"}
+                  </button>
+                )}
+                {!view.indoors && (
+                  <button onClick={() => run.current?.walk(stops.indexOf(pondStop))}>
+                    Visit pond
                   </button>
                 )}
               </>

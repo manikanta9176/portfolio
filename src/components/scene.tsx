@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "rea
 import type { Soundscape } from "@/lib/audio";
 import { drawIsland } from "@/lib/island";
 import { makeSky, foreground } from "@/lib/sky";
+import type { Habitat } from "@/lib/habitat";
 import type { Climate } from "@/lib/weather";
 
 export const places = [
@@ -15,13 +16,14 @@ export const places = [
 
 type Props = {
   index: number;
+  habitat: Habitat;
   climate: Climate;
   paused: boolean;
   sound: RefObject<Soundscape | null>;
   onEnter: () => void;
 };
 
-export function Scene({ index, climate, paused, sound, onEnter }: Props) {
+export function Scene({ index, climate, paused, sound, onEnter, habitat }: Props) {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const details = useRef<HTMLCanvasElement>(null);
@@ -42,7 +44,6 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
       frame = 0,
       last = 0,
       t = 0,
-      drift = 0,
       pan = 0,
       aim = 0,
       flight = 0;
@@ -81,15 +82,17 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
       prev = current;
       if (!paused) {
         t += dt;
-        drift += dt * climate.wind * (1 + 0.26 * Math.sin(1.7 * t));
+
         pan += (aim - pan) * dt * 3;
         flight *= Math.exp(-dt * 5);
       } else {
         pan = 0;
         flight = 0;
       }
+      habitat.step(paused ? 0 : dt, climate, undefined, paused);
+      sound.current?.environment(habitat.gust, habitat.flow, index === 0 ? 1 : 0);
       piece.style.translate = paused ? "none" : -pan * 0.64 + "px " + sinBob(t) + "px";
-      paint(sky, w, h, t, paused ? 0 : dt, climate, pan + flight, sound.current, !paused);
+      paint(sky, w, h, t, climate, pan + flight, sound.current, habitat);
       const c = details.current?.getContext("2d");
       if (c) {
         c.setTransform(1, 0, 0, 1, 0, 160);
@@ -98,13 +101,13 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
           index,
           t - start,
           climate,
-          drift,
+          habitat,
           paused ? 0 : dt,
           sound.current,
           piece.querySelector(".visit img"),
         );
       }
-      foreground(air, w, h, t, climate, drift, index);
+      foreground(air, w, h, t, climate, habitat, index);
     }
     function sinBob(sec: number) {
       return Math.sin(sec * 0.94) * Math.min(9, h * 0.011);
@@ -115,7 +118,7 @@ export function Scene({ index, climate, paused, sound, onEnter }: Props) {
       observer.disconnect();
       window.removeEventListener("pointermove", move);
     };
-  }, [sound]);
+  }, [sound, habitat]);
 
   return (
     <>

@@ -6,17 +6,20 @@ export const islands = [
   { name: "Observatory", x: 38, z: 6, r: 10 },
   { name: "Lighthouse", x: 0, z: 38, r: 10 },
 ];
+export const pondStop = { name: "Garden pond", x: -6.7, z: 14.45 };
 export const stops = [
   { name: "Front door", x: 0, z: 5.85 },
   { name: "Great hall", x: 0, z: -4 },
   { name: "Library", x: -7, z: -5 },
   { name: "Studio", x: 7, z: -5 },
   ...islands.slice(1).map(({ name, x, z }) => ({ name, x, z: z + 4 })),
+  pondStop,
 ];
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export function locationAt(pos: Point) {
   if (Math.abs(pos.x) < 10 && pos.z < 0 && pos.z > -10)
     return pos.x < -4 ? "Library" : pos.x > 4 ? "Studio" : "Great hall";
+  if (Math.hypot(pos.x + 6.7, pos.z - 10.34) < 4.75) return pondStop.name;
   const island = islands.find((i) => distance(pos, i) < i.r);
   return island === islands[0] ? "Castle garden" : (island?.name ?? "Sky bridge");
 }
