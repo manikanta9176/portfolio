@@ -1,0 +1,305 @@
+.train {
+  --accent: #ffcb78;
+}
+.train .journey,
+.train .view,
+.train .view canvas,
+.train .view:after,
+.train .glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.train .view {
+  background: center 60% / cover url(/art/train.webp);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.train .view:after {
+  content: "";
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #060f21ab, transparent 70%),
+    linear-gradient(transparent 62%, #080e1f 100%);
+}
+.train .departure,
+.train .destination {
+  position: absolute;
+  left: 7%;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 68%;
+}
+.train .departure {
+  animation-name: fadeRail;
+}
+@keyframes fadeRail {
+  from {
+    opacity: 0;
+  }
+}
+.train h1 {
+  font:
+    normal clamp(56px, 6.8vw, 112px)/0.97 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  margin-bottom: 20px;
+}
+.train .kicker {
+  letter-spacing: 0.04em;
+  color: #ffce89;
+}
+.train .route {
+  position: absolute;
+  bottom: max(5vh, env(safe-area-inset-bottom));
+  left: 7%;
+  right: 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(#ffffff60 0 0) center 8px / 97% 1px no-repeat;
+}
+.train .route button {
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.train .route button:before {
+  content: "";
+  box-sizing: border-box;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  border: 3px solid #161a2d;
+  background: #eee2c7;
+}
+.train .route [aria-pressed="true"] {
+  color: var(--accent);
+}
+.train .route [aria-pressed="true"]:before {
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.train .route b {
+  display: none;
+}
+.train .aboard {
+  background: linear-gradient(125deg, #130f1d, #663832, #141123 70%);
+  overflow: hidden;
+}
+.train .aboard .view {
+  inset: 9% 3% 17%;
+  width: auto;
+  height: auto;
+  border: 12px solid #302531;
+  border-radius: 50px;
+  box-shadow:
+    0 0 0 4px #865f4c,
+    inset 0 0 0 8px #221320;
+  background: url(/art/vista.webp) var(--pan, 0px) center/auto 100% repeat-x;
+  cursor: grab;
+}
+.train .opposite:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f68c4e43;
+}
+.train .aboard .view:after {
+  background:
+    linear-gradient(90deg, #070c22ed 0%, #0a0f25a6 36%, transparent 80%),
+    linear-gradient(transparent 65%, #050a1a60);
+}
+.train .aboard.night .view {
+  background-blend-mode: multiply;
+  background-color: #9085b9;
+}
+.train .glass {
+  background: linear-gradient(
+    118deg,
+    transparent 61%,
+    #f8f5fe2b 62% 69%,
+    transparent 70% 72%,
+    #fff1 73% 74%,
+    transparent 75%
+  );
+  border-bottom: 5px solid #f6edd47a;
+  transition: translate 0.5s;
+}
+.train .raised {
+  translate: 0 -92%;
+}
+.train .destination {
+  top: 46%;
+  left: 9%;
+}
+.train .destination .caption {
+  max-width: 48ch;
+  font-size: clamp(15px, 1.25vw, 20px);
+}
+.train .cab {
+  position: absolute;
+  top: 15%;
+  right: 7%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.train .passing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    #0d1525 0 15vw,
+    #e4ba76 16vw 22vw,
+    #26344a 23vw 28vw
+  );
+  animation: tunnel 0.68s cubic-bezier(0.66, 0, 0.29, 1) both;
+}
+@keyframes tunnel {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-101%);
+  }
+}
+@media (max-width: 850px) {
+  .train .route span {
+    display: none;
+  }
+  .train .route b {
+    display: block;
+  }
+  .train .departure,
+  .train .destination {
+    max-width: 86%;
+  }
+  .train .platform .view {
+    background-position: 76% 50%;
+  }
+  .train .cab {
+    top: auto;
+    bottom: 19%;
+    right: auto;
+    left: 9%;
+    gap: 4px;
+  }
+  .train .cab .minor {
+    padding: 6px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .train .destination {
+    top: 43%;
+  }
+  .train .aboard .view:after {
+    background: linear-gradient(90deg, #091027df, #0d183a72);
+  }
+  .train .departure {
+    top: 62%;
+    text-shadow: 0 2px 10px #000;
+  }
+  .train .platform .view:after {
+    background: linear-gradient(transparent 25%, #070e20b0 54%, #080e1f);
+  }
+  .train .cab {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .train h1 {
+    font-size: clamp(36px, 11vw, 60px);
+  }
+}
+@media (max-height: 570px) {
+  .train .departure,
+  .train .destination {
+    top: 48%;
+    max-width: 64%;
+  }
+  .train h1,
+  .train .display {
+    font-size: 10vh;
+    margin: 6px 0;
+  }
+  .train .kicker {
+    font-size: 12px;
+    margin: 0;
+  }
+  .train .cab {
+    bottom: auto;
+    top: 21%;
+    left: auto;
+    right: 6%;
+    flex-direction: column;
+  }
+  .train .destination .caption {
+    font-size: 13px;
+  }
+  .train .route {
+    bottom: 1%;
+  }
+  .train .route button {
+    gap: 2px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 850px) and (orientation: portrait) {
+  .train .destination {
+    max-width: 80%;
+    top: 42%;
+    left: 10%;
+  }
+  .train .destination h1 {
+    font-size: min(10vw, 7vh);
+    overflow-wrap: anywhere;
+  }
+  .train .cab {
+    left: 7%;
+    right: 7%;
+    bottom: 19%;
+    top: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .train .cab .minor {
+    padding: 6px 2vw;
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  .train .destination .row > * {
+    font-size: clamp(12px, 3.6vw, 15px);
+    padding: 10px 12px;
+  }
+  .train .departure {
+    max-width: 86%;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .train .destination .caption {
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .train .destination .kicker {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .train .destination h1 {
+    margin-bottom: 8px;
+  }
+}
+.train .platform.night .view {
+  background-color: #7377ab;
+  background-blend-mode: multiply;
+}
+.train .journey.dawn .view {
+  background-color: #ffbb7745;
+  background-blend-mode: screen;
+}
+.train .journey.sunset .view {
+  background-color: #ff994d55;
+  background-blend-mode: soft-light;
+}

@@ -1,0 +1,102 @@
+.computer {
+  --accent: #79fff4;
+  --surface: #0d0c29;
+}
+.computer .no-gl {
+  background: center / cover url(/art/computer.webp);
+}
+.computer .scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #04071ad4, transparent 48%),
+    linear-gradient(90deg, #090a23ad, transparent 80%),
+    repeating-linear-gradient(0deg, #0611360d 0 1px, transparent 1px 4px);
+}
+.computer .boot {
+  position: absolute;
+  top: 50%;
+  left: 7%;
+  transform: translateY(-50%);
+  text-shadow: 0 3px 19px #06051a;
+}
+.computer .display {
+  font-weight: 850;
+  font-size: min(8.3vw, 15vh);
+  letter-spacing: -0.07em;
+}
+.computer .kicker,
+.computer .telemetry {
+  font: 600 15px monospace;
+  color: var(--accent);
+}
+.computer .action,
+.computer .minor {
+  border-radius: 4px;
+}
+.computer .telemetry {
+  position: absolute;
+  inset: 16% 5% auto;
+  display: flex;
+  justify-content: space-between;
+}
+.computer .telemetry button {
+  background: #0d0c29;
+  padding: 12px;
+}
+.navpad {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  padding: 50px 10px 5vh;
+  background: linear-gradient(transparent, #0a0825eb 40%);
+}
+.navpad h1 {
+  font-size: clamp(21px, 3vw, 46px);
+  line-height: 1;
+  max-width: 58%;
+}
+.navpad .row {
+  justify-content: center;
+  margin-top: 13px;
+}
+@media (max-width: 700px) {
+  .computer .boot {
+    top: 24%;
+    transform: none;
+  }
+  .computer .display {
+    font-size: 15vw;
+  }
+  .computer .caption {
+    width: 82vw;
+  }
+}
+@media (orientation: portrait) {
+  .computer .no-gl {
+    background-position: 78% center;
+  }
+}
+@media (max-height: 550px) {
+  .computer .boot {
+    top: 52%;
+    transform: translateY(-50%);
+  }
+  .computer .display {
+    font-size: 12vh;
+  }
+  .computer .telemetry {
+    top: 19%;
+  }
+  .navpad {
+    padding: 20px 10px 8px;
+  }
+  .navpad .row {
+    margin-top: 4px;
+  }
+}
+.navpad h1 {
+  overflow-wrap: anywhere;
+}

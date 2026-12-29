@@ -1,0 +1,230 @@
+.ed {
+  --accent: #ffd486;
+  --surface: #091322;
+  isolation: isolate;
+  position: relative;
+  background: var(--surface);
+  color: white;
+  height: 100dvh;
+  min-height: 520px;
+  overflow: hidden;
+  user-select: none;
+  letter-spacing: -0.02em;
+}
+.ed :is(h1, h2, h3) {
+  font-family: inherit;
+  letter-spacing: -0.052em;
+  font-weight: 700;
+  text-shadow: none;
+}
+.ed .toolbar,
+.ed .signature,
+.ed .switches,
+.ed .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ed .toolbar {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: max(env(safe-area-inset-top), 26px) 4vw 42px;
+  justify-content: space-between;
+  z-index: 7;
+  pointer-events: none;
+  background: linear-gradient(#06102296, transparent);
+}
+.ed .signature b {
+  font-size: 1.45rem;
+  letter-spacing: -0.12em;
+  margin-right: 4px;
+}
+.ed .signature span {
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.ed .signature small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.ed .switches {
+  pointer-events: auto;
+  gap: 7px;
+}
+.ed .switches button,
+.ed .minor,
+.ed .action,
+.ed .dismiss {
+  background: #0b142ade;
+  border: 1px solid #ffffff48;
+  color: white;
+  padding: 10px 17px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 660;
+  line-height: 1.25;
+  min-height: 42px;
+}
+.ed .action {
+  background: var(--accent);
+  color: #111528;
+  border: 0;
+  padding: 14px 23px;
+  font-size: 16px;
+  gap: 24px;
+}
+.ed button:not(:disabled):hover {
+  filter: brightness(1.12);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ed .row {
+  flex-wrap: wrap;
+}
+.ed dialog {
+  border: none;
+  border-radius: 18px;
+  background: #fffcf5;
+  outline: none;
+  box-shadow: 0 15px 80px #0006;
+}
+.ed .dismiss {
+  position: sticky;
+  top: 8px;
+  float: right;
+  font-size: 25px;
+  margin: 0 0 15px 15px;
+  padding: 0;
+  width: 42px;
+  z-index: 2;
+}
+.ed .sheet h2 {
+  font-size: clamp(34px, 4vw, 50px);
+  line-height: 1.08;
+}
+.ed .sheet h3 {
+  font-size: 26px;
+}
+.ed .sheet button:not(.dismiss):not(.action) {
+  font: inherit;
+  font-weight: 650;
+}
+.ed .quick button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 17px 0;
+  border-bottom: 1px solid #16193633;
+}
+.ed .ttt {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: min(260px, 70vw);
+  margin: 24px auto;
+}
+.ed .ttt button {
+  background: #d7e1f5;
+  aspect-ratio: 1;
+  font-size: 32px !important;
+}
+.ed .action:focus-visible {
+  outline-color: currentColor;
+  box-shadow: 0 0 0 5px white;
+}
+.ed .display {
+  font-size: min(8.3vw, 15vh);
+  line-height: 0.92;
+  margin: 0 0 0.24em;
+}
+.ed .scene {
+  position: absolute;
+  inset: 0;
+}
+.ed .scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.ed .fader {
+  animation: in 0.6s both;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.ed .caption {
+  font-size: clamp(16px, 1.45vw, 23px);
+  max-width: 36ch;
+  line-height: 1.4;
+  margin: 0 0 1.45em;
+}
+.ed .kicker {
+  font-size: 14px;
+  margin-bottom: 14px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.ed.frozen * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 740px) {
+  .ed .signature span {
+    display: none;
+  }
+  .ed .toolbar {
+    padding: max(15px, env(safe-area-inset-top)) 4vw 28px;
+    gap: 4px;
+  }
+  .ed .switches {
+    gap: 4px;
+  }
+  .ed .switches button {
+    font-size: 12px;
+    padding: 8px 10px;
+    min-height: 38px;
+  }
+  .ed .signature b {
+    font-size: 20px;
+  }
+  .ed .display {
+    font-size: min(15vw, 10vh);
+  }
+  .ed .minor {
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+  .ed .action {
+    font-size: 15px;
+    padding: 12px 18px;
+  }
+  .ed .row {
+    gap: 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .ed {
+    min-height: 355px;
+  }
+  .ed .toolbar {
+    padding-top: 9px;
+  }
+  .ed .display {
+    font-size: 12vh;
+  }
+  .ed .caption {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .ed .switches button {
+    padding-inline: 7px;
+  }
+}
