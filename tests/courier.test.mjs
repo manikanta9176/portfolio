@@ -25,15 +25,18 @@ test("all routes can be flown with just the throttle", () => {
   }
 });
 test("storms cost a heart and misses break the streak", () => {
-  const f = newFlight();
-  for (const stop of f.stops) {
-    f.time = stop.time;
-    f.y = stop.storm ? stop.y : 0.01;
-    f.combo = 3;
-    assert.equal(advance(f, 0.01, false), stop.storm ? "hit" : "miss");
-    assert.equal(f.combo, 0);
-    if (f.complete) break;
+  for (const altitude of [0, 0.5, 1]) {
+    const f = newFlight(() => altitude);
+    for (const stop of f.stops) {
+      f.time = stop.time;
+      // The top edge still overlaps high hoops. Aim at the opposite edge.
+      f.y = stop.storm ? stop.y : stop.y < 0.5 ? 0.925 : 0.075;
+      f.combo = 3;
+      assert.equal(advance(f, 0.01, false), stop.storm ? "hit" : "miss");
+      assert.equal(f.combo, 0);
+      if (f.complete) break;
+    }
+    assert.equal(f.lives, 0);
+    assert.equal(f.delivered, 0);
   }
-  assert.equal(f.lives, 0);
-  assert.equal(f.delivered, 0);
 });
