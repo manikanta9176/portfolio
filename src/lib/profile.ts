@@ -31,6 +31,39 @@ export const featured = [
   },
 ];
 
+export const appDemos = [
+  {
+    name: "QueuePing",
+    slug: "queueping",
+    description: "Track your place in line or call the next visitor from the staff desk.",
+  },
+  {
+    name: "FixLoop",
+    slug: "fixloop",
+    description: "Report a building issue, assign the repair and confirm the fix.",
+  },
+  {
+    name: "KeepReceipt",
+    slug: "keepreceipt",
+    description: "Keep purchases, receipts, warranty dates and service records in one archive.",
+  },
+  {
+    name: "BorrowCircle",
+    slug: "borrowcircle",
+    description: "Lend items to neighbors and manage requests, pickups and returns.",
+  },
+  {
+    name: "PantryFirst",
+    slug: "pantryfirst",
+    description: "See which groceries to use first and find meals you can make with them.",
+  },
+  {
+    name: "AccessMap",
+    slug: "accessmap",
+    description: "Compare accessible entrances and paths, then suggest or review updates.",
+  },
+];
+
 type Project = {
   name: string;
   category: string;

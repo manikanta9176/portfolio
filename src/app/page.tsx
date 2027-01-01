@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { LocalTime, MobileNav, SoundButton, ThemeButton } from "@/components/controls";
 import { Scene } from "@/components/scene";
-import { featured, projects, siteConfig as me, timeline } from "@/lib/profile";
+import { appDemos, featured, projects, siteConfig as me, timeline } from "@/lib/profile";
 
 function Arrow({ direction = "out" }: { direction?: "up" | "down" | "out" }) {
   return (
@@ -30,6 +30,7 @@ function Navigation() {
   return (
     <nav aria-label="Main">
       <a href="#work">Work</a>
+      <a href="#app-demos">Demos</a>
       <a href="#about">About</a>
       <a href="#experience">Experience</a>
     </nav>
@@ -146,6 +147,40 @@ function Work() {
   );
 }
 
+function AppDemos() {
+  return (
+    <section id="app-demos" className="app-showcase" aria-labelledby="app-demos-title">
+      <div className="wrap block">
+        <h2 id="app-demos-title">
+          App demos<span>.</span>
+        </h2>
+        <p className="app-showcase-intro">
+          Pick an app and choose a role to explore with sample data. No account needed.
+        </p>
+        <div className="app-demo-grid">
+          {appDemos.map(({ name, slug, description }) => (
+            <article key={slug}>
+              <div className="app-demo-art" data-app={slug}>
+                <Image src={`/art/demos/${slug}.webp`} alt="" width={510} height={338} unoptimized />
+              </div>
+              <h3>{name}</h3>
+              <p>{description}</p>
+              <div className="links">
+                <a
+                  href={`https://${slug}.manikanta.net/login?demo=1`}
+                  aria-label={`Try Demo for ${name}`}
+                >
+                  Try Demo <Arrow />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function About() {
   return (
     <div className="bio">
@@ -199,6 +234,7 @@ export default function Home() {
       <main>
         <Intro />
         <Work />
+        <AppDemos />
         <About />
       </main>
       <footer id="contact">
