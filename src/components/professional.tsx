@@ -3,6 +3,7 @@ import Link from "next/link";
 import { developerTools, portrait, professionalSummary, selectedWork, skills } from "@/lib/career";
 import { siteConfig, timeline } from "@/lib/profile";
 import styles from "./professional.module.css";
+import AppDemos from "./app-demos";
 
 const emailLink = "mailto:" + siteConfig.email;
 
@@ -206,6 +207,10 @@ export default function Professional() {
             ))}
           </div>
         </section>
+
+        <div className={`${styles.wrap} ${styles.section}`}>
+          <AppDemos />
+        </div>
 
         <div className={styles.careerBand}>
           <section

@@ -230,6 +230,17 @@ dialog::backdrop {
 dialog.work {
   width: min(900px, 92vw);
 }
+dialog.demos {
+  width: min(990px, 92vw);
+  max-height: 92dvh;
+}
+dialog.demos .sheet {
+  padding: clamp(20px, 3vw, 32px);
+}
+dialog.demos h2 {
+  font-size: clamp(36px, 4vw, 54px);
+  margin-bottom: 12px;
+}
 .sheet,
 .fallback {
   padding: clamp(20px, 4vw, 50px);
@@ -501,6 +512,9 @@ summary {
 }
 .profiles a:last-child svg {
   width: 17px;
+}
+.profiles a:hover {
+  text-decoration: underline;
 }
 .island {
   position: absolute;
@@ -1011,7 +1025,10 @@ summary {
 }
 @media (max-width: 460px) {
   .world .profiles {
-    gap: 13px;
+    gap: 3vw;
+  }
+  .profiles a:last-child:before {
+    display: none;
   }
   .quick-tour {
     font-size: 14px;

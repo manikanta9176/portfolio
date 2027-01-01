@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import { Scene, places } from "./scene";
 import { useClimate, WeatherControls } from "./controls";
 import { siteConfig as me } from "@/lib/profile";
+import AppDemos from "./app-demos";
 
 import Courier from "./courier";
 import dynamic from "next/dynamic";
@@ -14,7 +15,7 @@ const Explorer = dynamic(() => import("@/keep/explorer"), {
   loading: () => <div className="tour-loading">Opening the islands…</div>,
 });
 
-type Panel = "game" | "work" | "about" | "contact" | "weather" | "guide";
+type Panel = "game" | "work" | "about" | "contact" | "weather" | "guide" | "demos";
 type Pages = Record<"work" | "about" | "contact", ReactNode>;
 const titles = [
   ["Manikanta", "Potnuru"],
@@ -76,10 +77,21 @@ export default function World(pages: Pages) {
     else setPanel(place.id);
   }
 
+  function closePanel() {
+    if (location.hash === "#app-demos") {
+      history.replaceState(history.state, "", "#" + place.id);
+    }
+    setPanel(null);
+  }
+
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setPaused(motion.matches);
     const navigate = () => {
+      if (location.hash === "#app-demos") {
+        setPanel("demos");
+        return;
+      }
       setTour(false);
       setIndex(initialIndex());
       setPanel(null);
@@ -271,6 +283,9 @@ export default function World(pages: Pages) {
                 >
                   {index === 0 ? "Projects" : "Explore in 3D"}
                 </button>
+                <a href="#app-demos" aria-haspopup="dialog">
+                  App demos
+                </a>
                 <a href="/resume">
                   Résumé
                   <Icon name="external" />
@@ -319,17 +334,19 @@ export default function World(pages: Pages) {
       <dialog
         ref={dialog}
         aria-label={panel ?? "Island"}
-        onCancel={() => setPanel(null)}
+        onCancel={closePanel}
         onClick={(e) => {
-          if (e.target === dialog.current) setPanel(null);
+          if (e.target === dialog.current) closePanel();
         }}
         className={panel ?? ""}
       >
         <div className="sheet">
-          <button className="square close" aria-label="Close" onClick={() => setPanel(null)}>
+          <button className="square close" aria-label="Close" onClick={closePanel}>
             <Icon name="close" />
           </button>
-          {panel === "game" ? (
+          {panel === "demos" ? (
+            <AppDemos />
+          ) : panel === "game" ? (
             <Courier sound={sound} soundOn={soundOn} toggleAudio={toggleAudio} />
           ) : panel === "weather" ? (
             <WeatherControls weather={weather} />
@@ -361,6 +378,7 @@ export default function World(pages: Pages) {
       </dialog>
       <noscript>
         <div className="fallback">
+          <AppDemos />
           {pages.work}
           {pages.about}
           {pages.contact}

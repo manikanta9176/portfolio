@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { portfolioMode } from "@/lib/mode";
 import Professional from "@/components/professional";
+import AppDemos from "@/components/app-demos";
 import Portfolio from "@/editions/portfolio";
 import { featured, projects, siteConfig as me, timeline } from "@/lib/profile";
 import Image from "next/image";
@@ -9,6 +10,11 @@ function Projects({ islands }: { islands: boolean }) {
   return (
     <>
       <h2>{islands ? "Project workshop" : "Projects"}</h2>
+      {islands && (
+        <p>
+          <a href="#app-demos">Explore six app demos →</a>
+        </p>
+      )}
       <div className="showcase">
         {featured.map((p) => (
           <article key={p.repo}>
@@ -31,6 +37,7 @@ function Projects({ islands }: { islands: boolean }) {
           </article>
         ))}
       </div>
+      {!islands && <AppDemos />}
       <h3>More projects</h3>
       {projects.map((p) => (
         <details key={p.name} name="projects">
